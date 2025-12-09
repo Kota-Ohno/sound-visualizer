@@ -2,23 +2,27 @@
   import Header from '$lib/components/Header.svelte';
   import Controls from '$lib/components/Controls.svelte';
   import { Card, CardHeader, CardTitle, CardContent, Badge } from '$lib/components/ui';
+  import { startCapture, stopCapture, getAudioState, clearError } from '$lib/stores/audioStore.svelte';
   import i18n from './i18n/ja.json';
 
-  // 状態管理
-  let isAnalyzing = $state(false);
+  // 音声状態を取得
+  const audioState = getAudioState();
+
+  // isAnalyzingはaudioStateから派生
+  let isAnalyzing = $derived(audioState.isCapturing);
 
   // 分析開始
-  function handleStart() {
-    isAnalyzing = true;
-    // TODO: 音声キャプチャ開始
-    console.log('分析開始');
+  async function handleStart() {
+    clearError();
+    const success = await startCapture();
+    if (!success) {
+      console.error('音声キャプチャに失敗しました');
+    }
   }
 
   // 分析停止
   function handleStop() {
-    isAnalyzing = false;
-    // TODO: 音声キャプチャ停止
-    console.log('分析停止');
+    stopCapture();
   }
 </script>
 
