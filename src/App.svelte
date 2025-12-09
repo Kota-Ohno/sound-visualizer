@@ -101,15 +101,15 @@
 </script>
 
 <div class="min-h-screen flex flex-col bg-background">
-  <Header>
-    {#snippet actions()}
-      <Controls
-        {isAnalyzing}
-        onStart={handleStart}
-        onStop={handleStop}
-      />
-    {/snippet}
-  </Header>
+  {#snippet headerActions()}
+    <Controls
+      {isAnalyzing}
+      onStart={handleStart}
+      onStop={handleStop}
+    />
+  {/snippet}
+
+  <Header actions={headerActions} />
 
   <main class="flex-1 p-6">
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full">
@@ -165,10 +165,11 @@
           </CardHeader>
           <CardContent class="space-y-4">
             <div>
-              <label class="text-sm text-muted-foreground block mb-2">
+              <label for="fft-size-select" class="text-sm text-muted-foreground block mb-2">
                 {i18n.settings.fftSize}
               </label>
               <select
+                id="fft-size-select"
                 class="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
                 value={settings.fftSize}
                 onchange={handleFFTSizeChange}

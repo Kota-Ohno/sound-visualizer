@@ -1,5 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import i18n from '$lib/../i18n/ja.json';
+
+  interface Props {
+    actions?: Snippet;
+  }
+
+  let { actions }: Props = $props();
 </script>
 
 <header class="flex items-center justify-between px-6 py-4 border-b border-border bg-card/50 backdrop-blur-sm">
@@ -12,6 +19,8 @@
   </div>
 
   <div class="flex items-center gap-2">
-    <slot name="actions" />
+    {#if actions}
+      {@render actions()}
+    {/if}
   </div>
 </header>
