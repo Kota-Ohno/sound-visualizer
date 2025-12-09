@@ -1,11 +1,10 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
+import path from 'path';
 import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,7 +14,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '$lib': resolve(__dirname, './src/lib')
+      '$lib': path.resolve(__dirname, './src/lib')
     }
   }
 });

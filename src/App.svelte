@@ -5,7 +5,7 @@
   import TagDisplay from '$lib/components/TagDisplay.svelte';
   import BandLevels from '$lib/components/BandLevels.svelte';
   import Spectrum2D from '$lib/visualizer/Spectrum2D.svelte';
-  import { Card, CardHeader, CardTitle, CardContent, Select } from '$lib/components/ui';
+  import { Card, CardHeader, CardTitle, CardContent } from '$lib/components/ui';
   import { startCapture, stopCapture, getAudioState, getStream, clearError } from '$lib/stores/audioStore.svelte';
   import { getSettings, setFFTSize, type FFTSize } from '$lib/stores/settingsStore.svelte';
   import { AudioAnalyzer, type AnalysisResult } from '$lib/audio/AudioAnalyzer';
