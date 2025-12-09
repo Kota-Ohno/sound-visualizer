@@ -1,29 +1,103 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import Header from '$lib/components/Header.svelte';
   import Controls from '$lib/components/Controls.svelte';
-  import { Card, CardHeader, CardTitle, CardContent, Badge } from '$lib/components/ui';
-  import { startCapture, stopCapture, getAudioState, clearError } from '$lib/stores/audioStore.svelte';
+  import TagDisplay from '$lib/components/TagDisplay.svelte';
+  import BandLevels from '$lib/components/BandLevels.svelte';
+  import Spectrum2D from '$lib/visualizer/Spectrum2D.svelte';
+  import { Card, CardHeader, CardTitle, CardContent, Select } from '$lib/components/ui';
+  import { startCapture, stopCapture, getAudioState, getStream, clearError } from '$lib/stores/audioStore.svelte';
+  import { getSettings, setFFTSize, type FFTSize } from '$lib/stores/settingsStore.svelte';
+  import { AudioAnalyzer, type AnalysisResult } from '$lib/audio/AudioAnalyzer';
+  import { StableTagDetector, type TagInfo } from '$lib/audio/TagDetector';
   import i18n from './i18n/ja.json';
 
   // 音声状態を取得
   const audioState = getAudioState();
+  const settings = getSettings();
 
   // isAnalyzingはaudioStateから派生
   let isAnalyzing = $derived(audioState.isCapturing);
+
+  // 分析結果
+  let analysisResult = $state<AnalysisResult | null>(null);
+  let tagInfo = $state<TagInfo | null>(null);
+
+  // アナライザーとタグ検出器
+  let analyzer: AudioAnalyzer | null = null;
+  let tagDetector = new StableTagDetector(15);
+  let animationId: number | null = null;
+
+  // FFTサイズの選択肢
+  const fftSizeOptions: FFTSize[] = [512, 1024, 2048, 4096, 8192];
 
   // 分析開始
   async function handleStart() {
     clearError();
     const success = await startCapture();
-    if (!success) {
-      console.error('音声キャプチャに失敗しました');
+    if (success) {
+      const stream = getStream();
+      if (stream) {
+        analyzer = new AudioAnalyzer();
+        await analyzer.initialize(
+          stream,
+          settings.fftSize,
+          settings.smoothingTimeConstant,
+          settings.minDecibels,
+          settings.maxDecibels
+        );
+        tagDetector.reset();
+        startAnalysisLoop();
+      }
     }
   }
 
   // 分析停止
   function handleStop() {
+    stopAnalysisLoop();
+    analyzer?.destroy();
+    analyzer = null;
+    analysisResult = null;
+    tagInfo = null;
     stopCapture();
   }
+
+  // 分析ループ
+  function startAnalysisLoop() {
+    function loop() {
+      if (analyzer && audioState.isCapturing) {
+        const result = analyzer.analyze();
+        if (result) {
+          analysisResult = result;
+          tagInfo = tagDetector.detect(result.bandPowers);
+        }
+        animationId = requestAnimationFrame(loop);
+      }
+    }
+    loop();
+  }
+
+  function stopAnalysisLoop() {
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+  }
+
+  // FFTサイズ変更
+  function handleFFTSizeChange(event: Event) {
+    const target = event.target as HTMLSelectElement;
+    const size = parseInt(target.value) as FFTSize;
+    setFFTSize(size);
+    if (analyzer) {
+      analyzer.setFFTSize(size);
+    }
+  }
+
+  // クリーンアップ
+  onDestroy(() => {
+    handleStop();
+  });
 </script>
 
 <div class="min-h-screen flex flex-col bg-background">
@@ -42,17 +116,17 @@
       <!-- メイン表示エリア（3カラム分） -->
       <div class="lg:col-span-3 space-y-6">
         <!-- スペクトラム表示エリア -->
-        <Card class="h-80">
+        <Card>
           <CardHeader>
             <CardTitle>スペクトラム</CardTitle>
           </CardHeader>
-          <CardContent class="h-56 flex items-center justify-center">
+          <CardContent>
             {#if isAnalyzing}
-              <p class="text-muted-foreground">分析中...</p>
+              <Spectrum2D {analysisResult} width={800} height={200} />
             {:else}
-              <p class="text-muted-foreground">
+              <div class="h-52 flex items-center justify-center text-muted-foreground">
                 「分析開始」をクリックして音源を選択してください
-              </p>
+              </div>
             {/if}
           </CardContent>
         </Card>
@@ -63,16 +137,7 @@
             <CardTitle>周波数帯域</CardTitle>
           </CardHeader>
           <CardContent>
-            <div class="grid grid-cols-6 gap-4">
-              {#each Object.entries(i18n.bands) as [key, label]}
-                <div class="text-center">
-                  <div class="h-24 bg-muted rounded-md flex items-end justify-center pb-2">
-                    <div class="w-8 bg-primary/50 rounded-t-sm" style="height: 20%"></div>
-                  </div>
-                  <p class="text-xs text-muted-foreground mt-2">{label}</p>
-                </div>
-              {/each}
-            </div>
+            <BandLevels bandPowers={analysisResult?.bandPowers ?? null} />
           </CardContent>
         </Card>
       </div>
@@ -84,19 +149,16 @@
           <CardHeader>
             <CardTitle>音傾向</CardTitle>
           </CardHeader>
-          <CardContent class="space-y-3">
+          <CardContent>
             {#if isAnalyzing}
-              <div class="flex flex-wrap gap-2">
-                <Badge variant="flat">{i18n.tags.flat}</Badge>
-              </div>
-              <p class="text-xs text-muted-foreground">{i18n.tags.analyzing}</p>
+              <TagDisplay {tagInfo} />
             {:else}
               <p class="text-sm text-muted-foreground">{i18n.tags.noSignal}</p>
             {/if}
           </CardContent>
         </Card>
 
-        <!-- 設定パネル（簡易版） -->
+        <!-- 設定パネル -->
         <Card>
           <CardHeader>
             <CardTitle>{i18n.settings.title}</CardTitle>
@@ -106,12 +168,14 @@
               <label class="text-sm text-muted-foreground block mb-2">
                 {i18n.settings.fftSize}
               </label>
-              <select class="w-full h-10 px-3 rounded-md border border-input bg-background text-sm">
-                <option value="512">512</option>
-                <option value="1024">1024</option>
-                <option value="2048" selected>2048</option>
-                <option value="4096">4096</option>
-                <option value="8192">8192</option>
+              <select
+                class="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                value={settings.fftSize}
+                onchange={handleFFTSizeChange}
+              >
+                {#each fftSizeOptions as size}
+                  <option value={size}>{size}</option>
+                {/each}
               </select>
             </div>
           </CardContent>
@@ -126,6 +190,9 @@
                 {isAnalyzing ? i18n.status.analyzing : i18n.status.ready}
               </span>
             </div>
+            {#if audioState.error}
+              <p class="text-xs text-destructive mt-2">{audioState.error}</p>
+            {/if}
           </CardContent>
         </Card>
       </div>

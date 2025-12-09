@@ -1,0 +1,229 @@
+/**
+ * TagDetector - 音傾向タグの検出
+ */
+
+import type { BandPowers } from '$lib/audio/AudioAnalyzer';
+
+// 音傾向タグの型定義
+export type SoundTag =
+  | 'donshari'  // ドンシャリ (V字型)
+  | 'flat'      // フラット
+  | 'kamaboko'  // カマボコ (山型)
+  | 'wshape'    // W字型
+  | 'highrise'  // ハイ上がり
+  | 'lowrise'   // ロー上がり
+  | 'midscoop'  // 中抜け
+  | 'unknown';  // 判定不能
+
+// タグ情報の型
+export interface TagInfo {
+  tag: SoundTag;
+  confidence: number; // 0-1の確信度
+  description: string;
+}
+
+// 日本語ラベル
+export const TAG_LABELS: Record<SoundTag, string> = {
+  donshari: 'ドンシャリ',
+  flat: 'フラット',
+  kamaboko: 'カマボコ',
+  wshape: 'W字型',
+  highrise: 'ハイ上がり',
+  lowrise: 'ロー上がり',
+  midscoop: '中抜け',
+  unknown: '判定中'
+};
+
+// 判定用の閾値
+const THRESHOLD = {
+  strong: 1.3,    // 強調とみなす比率
+  weak: 0.7,      // 控えめとみなす比率
+  balanced: 0.15, // フラット判定の許容誤差
+  minPower: 10    // 最小パワー（無音判定）
+};
+
+/**
+ * 帯域パワーを正規化（平均を1.0とする）
+ */
+function normalizePowers(powers: BandPowers): BandPowers {
+  const values = Object.values(powers);
+  const average = values.reduce((a, b) => a + b, 0) / values.length;
+
+  if (average < THRESHOLD.minPower) {
+    // 無音または非常に小さい音
+    return {
+      subBass: 0,
+      bass: 0,
+      lowMid: 0,
+      mid: 0,
+      highMid: 0,
+      treble: 0
+    };
+  }
+
+  return {
+    subBass: powers.subBass / average,
+    bass: powers.bass / average,
+    lowMid: powers.lowMid / average,
+    mid: powers.mid / average,
+    highMid: powers.highMid / average,
+    treble: powers.treble / average
+  };
+}
+
+/**
+ * 音傾向タグを検出
+ */
+export function detectTag(powers: BandPowers): TagInfo {
+  const norm = normalizePowers(powers);
+
+  // 無音チェック
+  const totalPower = Object.values(powers).reduce((a, b) => a + b, 0);
+  if (totalPower < THRESHOLD.minPower * 6) {
+    return { tag: 'unknown', confidence: 0, description: '信号なし' };
+  }
+
+  // 低音域（サブベース + ベース）
+  const low = (norm.subBass + norm.bass) / 2;
+  // 中音域（低中音 + 中音 + 高中音）
+  const mid = (norm.lowMid + norm.mid + norm.highMid) / 3;
+  // 高音域（高音）
+  const high = norm.treble;
+
+  // タグ判定
+  const results: TagInfo[] = [];
+
+  // ドンシャリ: 低音と高音が強く、中音が弱い (V字型)
+  if (low > THRESHOLD.strong && high > THRESHOLD.strong && mid < THRESHOLD.weak) {
+    const confidence = Math.min(low - 1, high - 1, 1 - mid) / 0.3;
+    results.push({
+      tag: 'donshari',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '低音・高音強調 (V字型)'
+    });
+  }
+
+  // カマボコ: 中音が強く、低音と高音が弱い (山型)
+  if (mid > THRESHOLD.strong && low < THRESHOLD.weak && high < THRESHOLD.weak) {
+    const confidence = Math.min(mid - 1, 1 - low, 1 - high) / 0.3;
+    results.push({
+      tag: 'kamaboko',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '中音強調 (山型)'
+    });
+  }
+
+  // W字型: サブベース、中音、高音にピーク
+  if (norm.subBass > THRESHOLD.strong && norm.mid > THRESHOLD.strong && norm.treble > THRESHOLD.strong) {
+    const confidence = Math.min(norm.subBass - 1, norm.mid - 1, norm.treble - 1) / 0.3;
+    results.push({
+      tag: 'wshape',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '3ピーク (W字型)'
+    });
+  }
+
+  // ハイ上がり: 高音のみ強調
+  if (high > THRESHOLD.strong && low < 1 && mid < 1) {
+    const confidence = (high - 1) / 0.3;
+    results.push({
+      tag: 'highrise',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '高音強調'
+    });
+  }
+
+  // ロー上がり: 低音のみ強調
+  if (low > THRESHOLD.strong && high < 1 && mid < 1) {
+    const confidence = (low - 1) / 0.3;
+    results.push({
+      tag: 'lowrise',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '低音強調'
+    });
+  }
+
+  // 中抜け: 中音が特に弱い (U字型)
+  if (mid < THRESHOLD.weak * 0.8 && low > 0.9 && high > 0.9) {
+    const confidence = (1 - mid) / 0.3;
+    results.push({
+      tag: 'midscoop',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '中音不足 (U字型)'
+    });
+  }
+
+  // フラット: すべての帯域がバランス良い
+  const allNorm = [norm.subBass, norm.bass, norm.lowMid, norm.mid, norm.highMid, norm.treble];
+  const maxDiff = Math.max(...allNorm) - Math.min(...allNorm);
+  if (maxDiff < THRESHOLD.balanced * 2) {
+    const confidence = 1 - (maxDiff / (THRESHOLD.balanced * 2));
+    results.push({
+      tag: 'flat',
+      confidence: Math.min(1, Math.max(0, confidence)),
+      description: '全帯域バランス'
+    });
+  }
+
+  // 最も確信度の高いタグを返す
+  if (results.length === 0) {
+    return { tag: 'unknown', confidence: 0.5, description: '判定中' };
+  }
+
+  results.sort((a, b) => b.confidence - a.confidence);
+  return results[0];
+}
+
+/**
+ * 移動平均を使用した安定したタグ検出
+ */
+export class StableTagDetector {
+  private history: TagInfo[] = [];
+  private historySize: number;
+
+  constructor(historySize: number = 10) {
+    this.historySize = historySize;
+  }
+
+  detect(powers: BandPowers): TagInfo {
+    const current = detectTag(powers);
+
+    this.history.push(current);
+    if (this.history.length > this.historySize) {
+      this.history.shift();
+    }
+
+    // 最も頻出するタグを返す
+    const tagCounts = new Map<SoundTag, { count: number; totalConfidence: number }>();
+
+    for (const item of this.history) {
+      const existing = tagCounts.get(item.tag) || { count: 0, totalConfidence: 0 };
+      tagCounts.set(item.tag, {
+        count: existing.count + 1,
+        totalConfidence: existing.totalConfidence + item.confidence
+      });
+    }
+
+    let bestTag: SoundTag = 'unknown';
+    let bestCount = 0;
+    let bestConfidence = 0;
+
+    for (const [tag, data] of tagCounts) {
+      if (data.count > bestCount || (data.count === bestCount && data.totalConfidence > bestConfidence)) {
+        bestTag = tag;
+        bestCount = data.count;
+        bestConfidence = data.totalConfidence;
+      }
+    }
+
+    return {
+      tag: bestTag,
+      confidence: bestConfidence / bestCount,
+      description: current.description
+    };
+  }
+
+  reset(): void {
+    this.history = [];
+  }
+}
