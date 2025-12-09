@@ -1,0 +1,38 @@
+{
+  "appName": "Sound Visualizer",
+  "tagline": "PCオーディオ分析・可視化",
+  "controls": {
+    "start": "分析開始",
+    "stop": "停止",
+    "selectSource": "音源を選択"
+  },
+  "settings": {
+    "title": "設定",
+    "fftSize": "FFTサイズ",
+    "colorScheme": "カラースキーム"
+  },
+  "tags": {
+    "donshari": "ドンシャリ",
+    "flat": "フラット",
+    "kamaboko": "カマボコ",
+    "wshape": "W字型",
+    "highrise": "ハイ上がり",
+    "lowrise": "ロー上がり",
+    "midscoop": "中抜け",
+    "analyzing": "分析中...",
+    "noSignal": "信号なし"
+  },
+  "bands": {
+    "subBass": "サブベース",
+    "bass": "低音",
+    "lowMid": "低中音",
+    "mid": "中音",
+    "highMid": "高中音",
+    "treble": "高音"
+  },
+  "status": {
+    "ready": "準備完了",
+    "analyzing": "分析中",
+    "error": "エラー"
+  }
+}

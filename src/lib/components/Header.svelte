@@ -1,0 +1,17 @@
+<script lang="ts">
+  import i18n from '$lib/../i18n/ja.json';
+</script>
+
+<header class="flex items-center justify-between px-6 py-4 border-b border-border bg-card/50 backdrop-blur-sm">
+  <div class="flex items-center gap-3">
+    <div class="text-2xl">🎵</div>
+    <div>
+      <h1 class="text-xl font-bold text-foreground">{i18n.appName}</h1>
+      <p class="text-sm text-muted-foreground">{i18n.tagline}</p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <slot name="actions" />
+  </div>
+</header>
