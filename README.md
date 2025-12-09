@@ -24,6 +24,7 @@ PCで再生される音声をリアルタイムで分析・可視化するソフ
 
 ## 🛠️ 技術スタック
 
+- **Bun** - パッケージマネージャー＆ランタイム
 - **Svelte 5** - UIフレームワーク（Runes使用）
 - **Vite** - ビルドツール
 - **Tailwind CSS v4** - スタイリング
@@ -35,13 +36,16 @@ PCで再生される音声をリアルタイムで分析・可視化するソフ
 
 ```bash
 # 依存関係のインストール
-npm install
+bun install
 
 # 開発サーバー起動
-npm run dev
+bun dev
 
 # ビルド
-npm run build
+bun run build
+
+# 型チェック
+bun run check
 ```
 
 ## 📖 使い方
