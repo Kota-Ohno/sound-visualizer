@@ -1,16 +1,31 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import Header from '$lib/components/Header.svelte';
-  import Controls from '$lib/components/Controls.svelte';
-  import TagDisplay from '$lib/components/TagDisplay.svelte';
-  import BandLevels from '$lib/components/BandLevels.svelte';
-  import Spectrum2D from '$lib/visualizer/Spectrum2D.svelte';
-  import { Card, CardHeader, CardTitle, CardContent } from '$lib/components/ui';
-  import { startCapture, stopCapture, getAudioState, getStream, clearError } from '$lib/stores/audioStore.svelte';
-  import { getSettings, setFFTSize, type FFTSize } from '$lib/stores/settingsStore.svelte';
-  import { AudioAnalyzer, type AnalysisResult } from '$lib/audio/AudioAnalyzer';
-  import { StableTagDetector, type TagInfo } from '$lib/audio/TagDetector';
-  import i18n from './i18n/ja.json';
+  import { onDestroy } from "svelte";
+  import Header from "$lib/components/Header.svelte";
+  import Controls from "$lib/components/Controls.svelte";
+  import TagDisplay from "$lib/components/TagDisplay.svelte";
+  import BandLevels from "$lib/components/BandLevels.svelte";
+  import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
+  import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
+  import { Card, CardHeader, CardTitle, CardContent } from "$lib/components/ui";
+  import {
+    startCapture,
+    stopCapture,
+    getAudioState,
+    getStream,
+    clearError,
+  } from "$lib/stores/audioStore.svelte";
+  import {
+    getSettings,
+    setFFTSize,
+    type FFTSize,
+  } from "$lib/stores/settingsStore.svelte";
+  import { AudioAnalyzer, type AnalysisResult } from "$lib/audio/AudioAnalyzer";
+  import { StableTagDetector, type TagInfo } from "$lib/audio/TagDetector";
+  import i18n from "./i18n/ja.json";
+
+  // 表示モード（2D/3D切替）
+  type VisualMode = "2d" | "3d";
+  let visualMode = $state<VisualMode>("2d");
 
   // 音声状態を取得
   const audioState = getAudioState();
@@ -44,7 +59,7 @@
           settings.fftSize,
           settings.smoothingTimeConstant,
           settings.minDecibels,
-          settings.maxDecibels
+          settings.maxDecibels,
         );
         tagDetector.reset();
         startAnalysisLoop();
@@ -98,15 +113,20 @@
   onDestroy(() => {
     handleStop();
   });
+
+  function handleBeforeUnload(event: BeforeUnloadEvent) {
+    if (isAnalyzing) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  }
 </script>
+
+<svelte:window onbeforeunload={handleBeforeUnload} />
 
 <div class="min-h-screen flex flex-col bg-background">
   {#snippet headerActions()}
-    <Controls
-      {isAnalyzing}
-      onStart={handleStart}
-      onStop={handleStop}
-    />
+    <Controls {isAnalyzing} onStart={handleStart} onStop={handleStop} />
   {/snippet}
 
   <Header actions={headerActions} />
@@ -117,14 +137,34 @@
       <div class="lg:col-span-3 space-y-6">
         <!-- スペクトラム表示エリア -->
         <Card>
-          <CardHeader>
+          <CardHeader class="flex flex-row items-center justify-between">
             <CardTitle>スペクトラム</CardTitle>
+            <div class="flex items-center space-x-1 bg-muted/50 p-1 rounded-lg">
+              <button
+                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "2d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                onclick={() => (visualMode = "2d")}
+              >
+                2D
+              </button>
+              <button
+                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "3d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                onclick={() => (visualMode = "3d")}
+              >
+                3D
+              </button>
+            </div>
           </CardHeader>
           <CardContent>
             {#if isAnalyzing}
-              <Spectrum2D {analysisResult} width={800} height={200} />
+              {#if visualMode === "2d"}
+                <Spectrum2D {analysisResult} width={800} height={200} />
+              {:else}
+                <Spectrum3D {analysisResult} />
+              {/if}
             {:else}
-              <div class="h-52 flex items-center justify-center text-muted-foreground">
+              <div
+                class="h-52 flex items-center justify-center text-muted-foreground"
+              >
                 「分析開始」をクリックして音源を選択してください
               </div>
             {/if}
@@ -165,7 +205,10 @@
           </CardHeader>
           <CardContent class="space-y-4">
             <div>
-              <label for="fft-size-select" class="text-sm text-muted-foreground block mb-2">
+              <label
+                for="fft-size-select"
+                class="text-sm text-muted-foreground block mb-2"
+              >
                 {i18n.settings.fftSize}
               </label>
               <select
@@ -186,7 +229,9 @@
         <Card>
           <CardContent class="py-4">
             <div class="flex items-center gap-2">
-              <div class={`w-2 h-2 rounded-full ${isAnalyzing ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground'}`}></div>
+              <div
+                class={`w-2 h-2 rounded-full ${isAnalyzing ? "bg-green-500 animate-pulse" : "bg-muted-foreground"}`}
+              ></div>
               <span class="text-sm text-muted-foreground">
                 {isAnalyzing ? i18n.status.analyzing : i18n.status.ready}
               </span>
