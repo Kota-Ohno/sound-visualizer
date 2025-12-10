@@ -3,6 +3,7 @@
   import Header from "$lib/components/Header.svelte";
   import Controls from "$lib/components/Controls.svelte";
   import TagDisplay from "$lib/components/TagDisplay.svelte";
+  import TagHelper from "$lib/components/TagHelper.svelte";
   import BandLevels from "$lib/components/BandLevels.svelte";
   import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
@@ -46,8 +47,8 @@
   let tagInfo = $state<TagInfo | null>(null);
 
   // アナライザーとタグ検出器
-  let analyzer: AudioAnalyzer | null = null; // タグ検出器 (履歴サイズを増やして安定化: 約1秒分)
-  const tagDetector = new StableTagDetector(60);
+  let analyzer: AudioAnalyzer | null = null; // タグ検出器 (履歴サイズを増やして安定化: 約2秒分)
+  const tagDetector = new StableTagDetector(120);
   let animationId: number | null = null;
 
   // FFTサイズの選択肢
@@ -288,7 +289,10 @@
         <!-- 音傾向タグ表示 -->
         <Card>
           <CardHeader>
-            <CardTitle>音傾向</CardTitle>
+            <div class="flex items-center justify-between">
+              <CardTitle>音傾向</CardTitle>
+              <TagHelper />
+            </div>
           </CardHeader>
           <CardContent>
             {#if isAnalyzing}

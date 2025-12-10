@@ -5,13 +5,14 @@
 import type { FFTSize } from '$lib/stores/settingsStore.svelte';
 
 // 6帯域の周波数範囲定義
+// 一般的なミキシング/オーディオエンジニアリングの帯域区分に準拠
 export const FREQUENCY_BANDS = {
-  subBass: { min: 20, max: 60, label: 'サブベース' },
-  bass: { min: 60, max: 250, label: '低音' },
-  lowMid: { min: 250, max: 500, label: '低中音' },
-  mid: { min: 500, max: 2000, label: '中音' },
-  highMid: { min: 2000, max: 6000, label: '高中音' },
-  treble: { min: 6000, max: 20000, label: '高音' }
+  subBass: { min: 20, max: 60, label: 'サブベース' },       // 超低域: 重厚感、振動
+  bass: { min: 60, max: 250, label: '低音' },              // 低域: 基本音、リズムの太さ
+  lowMid: { min: 250, max: 500, label: '低中音' },         // 低中域: 厚み、こもり
+  mid: { min: 500, max: 2000, label: '中音' },             // 中域: ボーカル、楽器の芯
+  highMid: { min: 2000, max: 4000, label: '高中音' },      // 高中域 (Presence): アタック感、存在感
+  treble: { min: 4000, max: 20000, label: '高音' }         // 高域 (Brilliance): 空気感、きらびやかさ
 } as const;
 
 export type BandName = keyof typeof FREQUENCY_BANDS;

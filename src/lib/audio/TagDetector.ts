@@ -34,6 +34,18 @@ export const TAG_LABELS: Record<SoundTag, string> = {
   unknown: '判定中'
 };
 
+// タグの説明
+export const TAG_DESCRIPTIONS: Record<SoundTag, string> = {
+  donshari: '低音と高音が強調された、迫力のあるサウンド (V字型)',
+  flat: '全帯域がバランスよく出ている、原音に忠実なサウンド',
+  kamaboko: '中音域（ボーカル等）が目立つサウンド (山型)',
+  wshape: '低・中・高の3点が強調された、派手で元気なサウンド (W字型)',
+  highrise: '高音域が際立っている、煌びやかでクリアなサウンド',
+  lowrise: '低音域が支配的な、重厚で太いサウンド',
+  midscoop: '中音域が控えめで、すっきりとしたサウンド (U字型)',
+  unknown: '解析中...'
+};
+
 // 判定用の閾値
 const THRESHOLD = {
   strong: 1.3,    // 強調とみなす比率
@@ -42,11 +54,33 @@ const THRESHOLD = {
   minPower: 10    // 最小パワー（無音判定）
 };
 
+// 周波数帯域ごとの重み付け
+// ピンクノイズ(-3dB/oct)と一般的な音楽スペクトル(-4.5dB/oct)の中間的な傾き(-3.5dB/oct)を基準に正規化
+// 1kHz (Midの中心) を基準(1.0)として逆補正値を計算
+const WEIGHTS = {
+  subBass: 0.25,  // -4.8oct * -3.5dB = +16.8dB -> Gain 0.15~0.25
+  bass: 0.40,     // -3.0oct * -3.5dB = +10.5dB -> Gain 0.3
+  lowMid: 0.70,   // -1.5oct * -3.5dB = +5.25dB -> Gain 0.55~0.7
+  mid: 1.0,       // Reference
+  highMid: 1.8,   // +1.5oct * -3.5dB = -5.25dB -> Gain 1.8
+  treble: 3.5     // +3.2oct * -3.5dB = -11.2dB -> Gain 3.6
+};
+
 /**
  * 帯域パワーを正規化（平均を1.0とする）
  */
 function normalizePowers(powers: BandPowers): BandPowers {
-  const values = Object.values(powers);
+  // 重み付けを適用
+  const weighted = {
+    subBass: powers.subBass * WEIGHTS.subBass,
+    bass: powers.bass * WEIGHTS.bass,
+    lowMid: powers.lowMid * WEIGHTS.lowMid,
+    mid: powers.mid * WEIGHTS.mid,
+    highMid: powers.highMid * WEIGHTS.highMid,
+    treble: powers.treble * WEIGHTS.treble
+  };
+
+  const values = Object.values(weighted);
   const average = values.reduce((a, b) => a + b, 0) / values.length;
 
   if (average < THRESHOLD.minPower) {
@@ -62,12 +96,12 @@ function normalizePowers(powers: BandPowers): BandPowers {
   }
 
   return {
-    subBass: powers.subBass / average,
-    bass: powers.bass / average,
-    lowMid: powers.lowMid / average,
-    mid: powers.mid / average,
-    highMid: powers.highMid / average,
-    treble: powers.treble / average
+    subBass: weighted.subBass / average,
+    bass: weighted.bass / average,
+    lowMid: weighted.lowMid / average,
+    mid: weighted.mid / average,
+    highMid: weighted.highMid / average,
+    treble: weighted.treble / average
   };
 }
 
@@ -85,10 +119,10 @@ export function detectTag(powers: BandPowers): TagInfo {
 
   // 低音域（サブベース + ベース）
   const low = (norm.subBass + norm.bass) / 2;
-  // 中音域（低中音 + 中音 + 高中音）
-  const mid = (norm.lowMid + norm.mid + norm.highMid) / 3;
-  // 高音域（高音）
-  const high = norm.treble;
+  // 中音域（低中音 + 中音）
+  const mid = (norm.lowMid + norm.mid) / 2;
+  // 高音域（高中音 + 高音）- ここにHighMidを含める
+  const high = (norm.highMid + norm.treble) / 2;
 
   // タグ判定
   const results: TagInfo[] = [];
@@ -155,11 +189,11 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // フラット (許容範囲を拡大)
+  // フラット (許容範囲をさらに拡大)
   const allNorm = [norm.subBass, norm.bass, norm.lowMid, norm.mid, norm.highMid, norm.treble];
   const maxDiff = Math.max(...allNorm) - Math.min(...allNorm);
-  if (maxDiff < THRESHOLD.balanced * 2.5) { // 0.15 * 2.5 = 0.375
-    const confidence = 1 - (maxDiff / (THRESHOLD.balanced * 3));
+  if (maxDiff < THRESHOLD.balanced * 3.0) { // 0.15 * 3.0 = 0.45
+    const confidence = 1 - (maxDiff / (THRESHOLD.balanced * 3.5));
     results.push({
       tag: 'flat',
       confidence: Math.min(1, Math.max(0, confidence)),
@@ -183,7 +217,8 @@ export function detectTag(powers: BandPowers): TagInfo {
 
   // ロー上がり傾向
   if (lowScore > midScore && lowScore > highScore) {
-    if (lowScore > 0.1) { // わずかでも突出しているか
+    // 重み付けで低音を厳しく評価しているため、閾値は標準的に戻す
+    if (lowScore > 0.25 && lowScore > midScore + 0.15) {
       return { tag: 'lowrise', confidence: 0.6, description: '低音寄り' };
     }
   }

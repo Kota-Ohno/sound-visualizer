@@ -26,6 +26,7 @@
     "@threlte/core": "^8.3.1",
     "@threlte/extras": "^9.7.1",
     "clsx": "^2.1.1",
+    "lucide-svelte": "^0.556.0",
     "postprocessing": "^6.38.0",
     "tailwind-merge": "^2.6.0",
     "three": "^0.181.2",
