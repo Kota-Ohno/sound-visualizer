@@ -62,8 +62,8 @@ const WEIGHTS = {
   bass: 0.40,     // -3.0oct * -3.5dB = +10.5dB -> Gain 0.3
   lowMid: 0.70,   // -1.5oct * -3.5dB = +5.25dB -> Gain 0.55~0.7
   mid: 1.0,       // Reference
-  highMid: 1.8,   // +1.5oct * -3.5dB = -5.25dB -> Gain 1.8
-  treble: 3.5     // +3.2oct * -3.5dB = -11.2dB -> Gain 3.6
+  highMid: 1.6,   // 少し抑える (1.8 -> 1.6)
+  treble: 3.2     // 少し抑える (3.5 -> 3.2)
 };
 
 /**
@@ -119,18 +119,18 @@ export function detectTag(powers: BandPowers): TagInfo {
 
   // 低音域（サブベース + ベース）
   const low = (norm.subBass + norm.bass) / 2;
-  // 中音域（低中音 + 中音）
-  const mid = (norm.lowMid + norm.mid) / 2;
-  // 高音域（高中音 + 高音）- ここにHighMidを含める
-  const high = (norm.highMid + norm.treble) / 2;
+  // 中音域（低中音 + 中音 + 高中音）- HighMid(2k-4k)は中音に含めるように変更
+  const mid = (norm.lowMid + norm.mid + norm.highMid) / 3;
+  // 高音域（高音のみ）- 4kHz以上のみを高音とする
+  const high = norm.treble;
 
   // タグ判定
   const results: TagInfo[] = [];
 
   // --- 厳密な判定 (High Confidence) ---
 
-  // ドンシャリ: V字型
-  if (low > THRESHOLD.strong && high > THRESHOLD.strong && mid < THRESHOLD.weak) {
+  // ドンシャリ: V字型 (条件緩和)
+  if (low > THRESHOLD.strong && high > THRESHOLD.strong && mid < 0.9) {
     const confidence = Math.min(low - 1, high - 1, 1 - mid) / 0.3;
     results.push({
       tag: 'donshari',
@@ -149,8 +149,8 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // W字型
-  if (norm.subBass > THRESHOLD.strong && norm.mid > THRESHOLD.strong && norm.treble > THRESHOLD.strong) {
+  // W字型 (条件緩和: Midの閾値を少し下げる)
+  if (norm.subBass > THRESHOLD.strong && norm.mid > 1.1 && norm.treble > THRESHOLD.strong) {
     const confidence = Math.min(norm.subBass - 1, norm.mid - 1, norm.treble - 1) / 0.3;
     results.push({
       tag: 'wshape',
@@ -239,7 +239,16 @@ export function detectTag(powers: BandPowers): TagInfo {
 
   // ドンシャリ傾向 (低と高が中より高い)
   if (lowScore > midScore && highScore > midScore) {
+    // 差分が一定以上ある場合
+    if (lowScore > midScore + 0.1 && highScore > midScore + 0.1) {
+      return { tag: 'donshari', confidence: 0.6, description: 'V字傾向' };
+    }
     return { tag: 'donshari', confidence: 0.5, description: 'V字傾向' };
+  }
+
+  // W字傾向 (SubBass, Mid, Trebleが高い)
+  if (norm.subBass > 1.1 && norm.mid > 1.1 && norm.treble > 1.1) {
+    return { tag: 'wshape', confidence: 0.55, description: '3ピーク傾向' };
   }
 
   // どれでもなければフラット扱い
