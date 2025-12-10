@@ -93,7 +93,9 @@ export function detectTag(powers: BandPowers): TagInfo {
   // タグ判定
   const results: TagInfo[] = [];
 
-  // ドンシャリ: 低音と高音が強く、中音が弱い (V字型)
+  // --- 厳密な判定 (High Confidence) ---
+
+  // ドンシャリ: V字型
   if (low > THRESHOLD.strong && high > THRESHOLD.strong && mid < THRESHOLD.weak) {
     const confidence = Math.min(low - 1, high - 1, 1 - mid) / 0.3;
     results.push({
@@ -103,7 +105,7 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // カマボコ: 中音が強く、低音と高音が弱い (山型)
+  // カマボコ: 山型
   if (mid > THRESHOLD.strong && low < THRESHOLD.weak && high < THRESHOLD.weak) {
     const confidence = Math.min(mid - 1, 1 - low, 1 - high) / 0.3;
     results.push({
@@ -113,7 +115,7 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // W字型: サブベース、中音、高音にピーク
+  // W字型
   if (norm.subBass > THRESHOLD.strong && norm.mid > THRESHOLD.strong && norm.treble > THRESHOLD.strong) {
     const confidence = Math.min(norm.subBass - 1, norm.mid - 1, norm.treble - 1) / 0.3;
     results.push({
@@ -123,7 +125,7 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // ハイ上がり: 高音のみ強調
+  // ハイ上がり
   if (high > THRESHOLD.strong && low < 1 && mid < 1) {
     const confidence = (high - 1) / 0.3;
     results.push({
@@ -133,8 +135,8 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // ロー上がり: 低音のみ強調
-  if (low > THRESHOLD.strong && high < 1 && mid < 1) {
+  // ロー上がり (少し厳しめに: 高域との差分も見る)
+  if (low > THRESHOLD.strong && high < 0.9 && mid < 1) {
     const confidence = (low - 1) / 0.3;
     results.push({
       tag: 'lowrise',
@@ -143,7 +145,7 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // 中抜け: 中音が特に弱い (U字型)
+  // 中抜け (U字型)
   if (mid < THRESHOLD.weak * 0.8 && low > 0.9 && high > 0.9) {
     const confidence = (1 - mid) / 0.3;
     results.push({
@@ -153,11 +155,11 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // フラット: すべての帯域がバランス良い
+  // フラット (許容範囲を拡大)
   const allNorm = [norm.subBass, norm.bass, norm.lowMid, norm.mid, norm.highMid, norm.treble];
   const maxDiff = Math.max(...allNorm) - Math.min(...allNorm);
-  if (maxDiff < THRESHOLD.balanced * 2) {
-    const confidence = 1 - (maxDiff / (THRESHOLD.balanced * 2));
+  if (maxDiff < THRESHOLD.balanced * 2.5) { // 0.15 * 2.5 = 0.375
+    const confidence = 1 - (maxDiff / (THRESHOLD.balanced * 3));
     results.push({
       tag: 'flat',
       confidence: Math.min(1, Math.max(0, confidence)),
@@ -165,13 +167,48 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // 最も確信度の高いタグを返す
-  if (results.length === 0) {
-    return { tag: 'unknown', confidence: 0.5, description: '判定中' };
+  // 厳密な判定があればそれを返す
+  if (results.length > 0) {
+    results.sort((a, b) => b.confidence - a.confidence);
+    return results[0];
   }
 
-  results.sort((a, b) => b.confidence - a.confidence);
-  return results[0];
+  // --- フォールバック判定 (Low Confidence) ---
+  // 厳密な条件に当てはまらない場合、相対的なバランスで決定する
+
+  // 各帯域のスコア (差分)
+  const lowScore = low - 1;
+  const midScore = mid - 1;
+  const highScore = high - 1;
+
+  // ロー上がり傾向
+  if (lowScore > midScore && lowScore > highScore) {
+    if (lowScore > 0.1) { // わずかでも突出しているか
+      return { tag: 'lowrise', confidence: 0.6, description: '低音寄り' };
+    }
+  }
+
+  // ハイ上がり傾向
+  if (highScore > midScore && highScore > lowScore) {
+    if (highScore > 0.1) {
+      return { tag: 'highrise', confidence: 0.6, description: '高音寄り' };
+    }
+  }
+
+  // カマボコ傾向
+  if (midScore > lowScore && midScore > highScore) {
+    if (midScore > 0.1) {
+      return { tag: 'kamaboko', confidence: 0.6, description: '中音寄り' };
+    }
+  }
+
+  // ドンシャリ傾向 (低と高が中より高い)
+  if (lowScore > midScore && highScore > midScore) {
+    return { tag: 'donshari', confidence: 0.5, description: 'V字傾向' };
+  }
+
+  // どれでもなければフラット扱い
+  return { tag: 'flat', confidence: 0.4, description: 'バランス型' };
 }
 
 /**

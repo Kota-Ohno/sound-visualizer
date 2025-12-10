@@ -46,8 +46,8 @@
   let tagInfo = $state<TagInfo | null>(null);
 
   // アナライザーとタグ検出器
-  let analyzer: AudioAnalyzer | null = null;
-  let tagDetector = new StableTagDetector(15);
+  let analyzer: AudioAnalyzer | null = null; // タグ検出器 (履歴サイズを増やして安定化: 約1秒分)
+  const tagDetector = new StableTagDetector(60);
   let animationId: number | null = null;
 
   // FFTサイズの選択肢
