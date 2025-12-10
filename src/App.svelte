@@ -7,6 +7,7 @@
   import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
   import Spectrogram from "$lib/visualizer/Spectrogram.svelte";
+  import LevelMeter from "$lib/components/LevelMeter.svelte";
   import { Card, CardHeader, CardTitle, CardContent } from "$lib/components/ui";
   import {
     startCapture,
@@ -20,7 +21,11 @@
     setFFTSize,
     type FFTSize,
   } from "$lib/stores/settingsStore.svelte";
-  import { AudioAnalyzer, type AnalysisResult } from "$lib/audio/AudioAnalyzer";
+  import {
+    AudioAnalyzer,
+    type AnalysisResult,
+    type VolumeResult,
+  } from "$lib/audio/AudioAnalyzer";
   import { StableTagDetector, type TagInfo } from "$lib/audio/TagDetector";
   import i18n from "./i18n/ja.json";
 
@@ -37,6 +42,7 @@
 
   // 分析結果
   let analysisResult = $state<AnalysisResult | null>(null);
+  let volumeResult = $state<VolumeResult | null>(null); // 音量データ
   let tagInfo = $state<TagInfo | null>(null);
 
   // アナライザーとタグ検出器
@@ -83,6 +89,7 @@
     function loop() {
       if (analyzer && audioState.isCapturing) {
         const result = analyzer.analyze();
+        volumeResult = analyzer.getVolume();
         if (result) {
           analysisResult = result;
           tagInfo = tagDetector.detect(result.bandPowers);
@@ -123,7 +130,6 @@
   }
 </script>
 
-```
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
 <div class="min-h-screen flex flex-col bg-background">
@@ -190,6 +196,30 @@
           </CardHeader>
           <CardContent>
             <BandLevels bandPowers={analysisResult?.bandPowers ?? null} />
+          </CardContent>
+        </Card>
+
+        <!-- レベルメーター -->
+        <Card>
+          <CardHeader>
+            <CardTitle>レベルメーター</CardTitle>
+          </CardHeader>
+          <CardContent class="flex justify-center h-auto py-6">
+            <div class="flex space-x-4">
+              <!-- 簡易的にL/Rに見立てて2本置くが、データはまだモノラル(mix) -->
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  L
+                </div>
+              </div>
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  R
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>

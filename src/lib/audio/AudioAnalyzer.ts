@@ -34,12 +34,19 @@ export interface AnalysisResult {
   peakFrequency: number;
 }
 
+export interface VolumeResult {
+  rms: number;
+  peak: number;
+}
+
 export class AudioAnalyzer {
   private audioContext: AudioContext | null = null;
   private analyserNode: AnalyserNode | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
   private frequencyData: Uint8Array<ArrayBuffer> | null = null;
+  private timeDomainData: Float32Array<ArrayBuffer> | null = null;
   private sampleRate: number = 44100;
+
 
   /**
    * アナライザーを初期化
@@ -68,12 +75,53 @@ export class AudioAnalyzer {
 
     // 周波数データ用バッファ作成
     this.frequencyData = new Uint8Array(this.analyserNode.frequencyBinCount);
+    // 波形データ用バッファ作成 (音量計算用)
+    this.timeDomainData = new Float32Array(this.analyserNode.fftSize);
 
     console.log('AudioAnalyzer: 初期化完了', {
       fftSize,
       frequencyBinCount: this.analyserNode.frequencyBinCount,
       sampleRate: this.sampleRate
     });
+  }
+
+  // ... (existing methods)
+
+  /**
+   * 現在の音量（RMSとPeak）を取得
+   * @returns {VolumeResult} dB単位の音量
+   */
+  getVolume(): VolumeResult {
+    if (!this.analyserNode || !this.timeDomainData) {
+      return { rms: -100, peak: -100 };
+    }
+
+    // 波形データを取得
+    this.analyserNode.getFloatTimeDomainData(this.timeDomainData);
+
+    let sumSquares = 0;
+    let peak = 0;
+
+    // RMSとPeakを計算
+    for (let i = 0; i < this.timeDomainData.length; i++) {
+      const amplitude = Math.abs(this.timeDomainData[i]);
+      sumSquares += amplitude * amplitude;
+      if (amplitude > peak) {
+        peak = amplitude;
+      }
+    }
+
+    const rms = Math.sqrt(sumSquares / this.timeDomainData.length);
+
+    // リニア値をdBに変換
+    // 最小値は -100dB とする
+    const rmsDb = rms > 0 ? 20 * Math.log10(rms) : -100;
+    const peakDb = peak > 0 ? 20 * Math.log10(peak) : -100;
+
+    return {
+      rms: Math.max(-100, rmsDb),
+      peak: Math.max(-100, peakDb)
+    };
   }
 
   /**
