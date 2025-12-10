@@ -86,11 +86,15 @@
 </script>
 
 <div
-    class="relative rounded-md overflow-hidden bg-black shadow-inner border border-border"
-    style:width="{width}px"
-    style:height="{height}px"
+    class="w-full h-[400px] bg-black rounded-lg overflow-hidden border border-border relative"
 >
-    <canvas bind:this={canvas} {width} {height} class="block"></canvas>
+    <canvas
+        bind:this={canvas}
+        width={800}
+        height={400}
+        data-visualizer="spectrogram"
+        class="w-full h-full block"
+    ></canvas>
 
     <!-- 周波数軸ラベル（簡易） -->
     <div

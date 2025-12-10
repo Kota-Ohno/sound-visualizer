@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
-  import type { AnalysisResult } from '$lib/audio/AudioAnalyzer';
+  import { onMount, onDestroy } from "svelte";
+  import type { AnalysisResult } from "$lib/audio/AudioAnalyzer";
 
   interface Props {
     analysisResult: AnalysisResult | null;
@@ -16,14 +16,14 @@
 
   // カラーグラデーション設定
   const colors = {
-    background: '#0a0a0a',
-    bar: 'rgba(99, 102, 241, 0.8)', // primary color
-    barGlow: 'rgba(168, 85, 247, 0.6)', // accent color
-    grid: 'rgba(39, 39, 42, 0.5)'
+    background: "#0a0a0a",
+    bar: "rgba(99, 102, 241, 0.8)", // primary color
+    barGlow: "rgba(168, 85, 247, 0.6)", // accent color
+    grid: "rgba(39, 39, 42, 0.5)",
   };
 
   onMount(() => {
-    ctx = canvas.getContext('2d');
+    ctx = canvas.getContext("2d");
     if (ctx) {
       // 高DPI対応
       const dpr = window.devicePixelRatio || 1;
@@ -93,7 +93,9 @@
     // バー描画
     for (let i = 0; i < barCount; i++) {
       // 対数スケールでインデックスをマッピング（低周波数をより詳細に）
-      const dataIndex = Math.floor(Math.pow(i / barCount, 1.5) * frequencyData.length);
+      const dataIndex = Math.floor(
+        Math.pow(i / barCount, 1.5) * frequencyData.length,
+      );
       const value = frequencyData[dataIndex] || 0;
       const barHeight = (value / 255) * height;
 
@@ -113,6 +115,8 @@
 
 <canvas
   bind:this={canvas}
-  class="rounded-md"
-  style="width: {width}px; height: {height}px;"
+  width={800}
+  height={400}
+  data-visualizer="2d"
+  class="w-full h-full block"
 ></canvas>

@@ -12,7 +12,20 @@
 </script>
 
 <div class="w-full h-[400px] rounded-md overflow-hidden bg-[#020202] relative">
-    <Canvas toneMapping={THREE.AgXToneMapping}>
-        <SpectrumScene {analysisResult} />
-    </Canvas>
+    <div id="spectrum-3d-container" class="w-full h-full">
+        <Canvas
+            createRenderer={(canvas) => {
+                const renderer = new THREE.WebGLRenderer({
+                    canvas,
+                    antialias: true,
+                    preserveDrawingBuffer: true,
+                    alpha: true,
+                });
+                return renderer;
+            }}
+            toneMapping={THREE.AgXToneMapping}
+        >
+            <SpectrumScene {analysisResult} />
+        </Canvas>
+    </div>
 </div>

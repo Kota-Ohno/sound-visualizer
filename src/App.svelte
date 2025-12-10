@@ -108,6 +108,55 @@
   }
 
   // FFTサイズ変更
+  import { Button } from "$lib/components/ui/button";
+
+  function handleSnapshot() {
+    console.log("Snapshot clicked. Mode:", visualMode);
+    let canvas: HTMLCanvasElement | null = null;
+
+    if (visualMode === "3d") {
+      // 3Dモード: ID付きコンテナからCanvasを探す
+      const container = document.getElementById("spectrum-3d-container");
+      if (container) {
+        canvas = container.querySelector("canvas");
+      }
+
+      // フォールバック
+      if (!canvas) {
+        canvas = document.querySelector('canvas[data-engine="three.js"]');
+      }
+    } else if (visualMode === "spectrogram") {
+      canvas = document.querySelector('canvas[data-visualizer="spectrogram"]');
+    } else {
+      canvas = document.querySelector('canvas[data-visualizer="2d"]');
+    }
+
+    console.log("Found canvas:", canvas);
+
+    if (canvas) {
+      try {
+        const link = document.createElement("a");
+        const timestamp = new Date()
+          .toISOString()
+          .replace(/[-:T.]/g, "")
+          .slice(0, 14);
+        link.download = `visualizer_${timestamp}.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link); // Firefox対策で追加
+        link.click();
+        document.body.removeChild(link);
+        console.log("Download triggered");
+      } catch (e) {
+        console.error("Snapshot failed:", e);
+      }
+    } else {
+      console.error("Canvas not found for snapshot");
+      // フォールバック: 画面上の全canvasリストを表示
+      const allCanvases = document.querySelectorAll("canvas");
+      console.log("Available canvases:", allCanvases);
+    }
+  }
+
   function handleFFTSizeChange(event: Event) {
     const target = event.target as HTMLSelectElement;
     const size = parseInt(target.value) as FFTSize;
@@ -134,7 +183,17 @@
 
 <div class="min-h-screen flex flex-col bg-background">
   {#snippet headerActions()}
-    <Controls {isAnalyzing} onStart={handleStart} onStop={handleStop} />
+    <div class="flex items-center gap-2">
+      <Controls {isAnalyzing} onStart={handleStart} onStop={handleStop} />
+      <Button
+        variant="outline"
+        size="icon"
+        onclick={handleSnapshot}
+        title="Snapshot"
+      >
+        <span class="text-lg">📷</span>
+      </Button>
+    </div>
   {/snippet}
 
   <Header actions={headerActions} />
