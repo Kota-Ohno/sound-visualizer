@@ -6,6 +6,7 @@
   import BandLevels from "$lib/components/BandLevels.svelte";
   import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
+  import Spectrogram from "$lib/visualizer/Spectrogram.svelte";
   import { Card, CardHeader, CardTitle, CardContent } from "$lib/components/ui";
   import {
     startCapture,
@@ -24,8 +25,8 @@
   import i18n from "./i18n/ja.json";
 
   // 表示モード（2D/3D切替）
-  type VisualMode = "2d" | "3d";
-  let visualMode = $state<VisualMode>("2d");
+  type VisualMode = "2d" | "3d" | "spectrogram";
+  let visualMode = $state<VisualMode>("3d");
 
   // 音声状態を取得
   const audioState = getAudioState();
@@ -122,6 +123,7 @@
   }
 </script>
 
+```
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
 <div class="min-h-screen flex flex-col bg-background">
@@ -152,18 +154,28 @@
               >
                 3D
               </button>
+              <button
+                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "spectrogram" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                onclick={() => (visualMode = "spectrogram")}
+              >
+                Spectrogram
+              </button>
             </div>
           </CardHeader>
           <CardContent>
             {#if isAnalyzing}
               {#if visualMode === "2d"}
-                <Spectrum2D {analysisResult} width={800} height={200} />
-              {:else}
+                <Spectrum2D {analysisResult} width={800} height={400} />
+              {:else if visualMode === "3d"}
                 <Spectrum3D {analysisResult} />
+              {:else if visualMode === "spectrogram"}
+                <div class="w-full flex justify-center">
+                  <Spectrogram {analysisResult} width={800} height={400} />
+                </div>
               {/if}
             {:else}
               <div
-                class="h-52 flex items-center justify-center text-muted-foreground"
+                class="h-[400px] flex items-center justify-center text-muted-foreground"
               >
                 「分析開始」をクリックして音源を選択してください
               </div>
