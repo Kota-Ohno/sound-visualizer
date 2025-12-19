@@ -12,6 +12,7 @@ export interface Settings {
   smoothingTimeConstant: number; // 0-1の範囲、スムージング
   minDecibels: number;
   maxDecibels: number;
+  enableBloom: boolean;
 }
 
 // デフォルト設定
@@ -19,7 +20,8 @@ const defaultSettings: Settings = {
   fftSize: 2048,
   smoothingTimeConstant: 0.8,
   minDecibels: -90,
-  maxDecibels: -10
+  maxDecibels: -10,
+  enableBloom: true
 };
 
 // リアクティブな状態
@@ -52,6 +54,13 @@ export function setSmoothingTimeConstant(value: number): void {
 export function setDecibelRange(min: number, max: number): void {
   settings.minDecibels = min;
   settings.maxDecibels = max;
+}
+
+/**
+ * Bloom有効無効を設定
+ */
+export function setEnableBloom(enable: boolean): void {
+  settings.enableBloom = enable;
 }
 
 /**

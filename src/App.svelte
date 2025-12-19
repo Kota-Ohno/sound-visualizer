@@ -20,6 +20,7 @@
   import {
     getSettings,
     setFFTSize,
+    setEnableBloom,
     type FFTSize,
   } from "$lib/stores/settingsStore.svelte";
   import {
@@ -28,7 +29,13 @@
     type VolumeResult,
   } from "$lib/audio/AudioAnalyzer";
   import { StableTagDetector, type TagInfo } from "$lib/audio/TagDetector";
+  import { Recorder } from "$lib/utils/Recorder";
   import i18n from "./i18n/ja.json";
+
+  // propsの受け取り
+  interface Props {
+    // なし
+  }
 
   // 表示モード（2D/3D切替）
   type VisualMode = "2d" | "3d" | "spectrogram";
@@ -37,6 +44,48 @@
   // 音声状態を取得
   const audioState = getAudioState();
   const settings = getSettings();
+
+  // 録画状態
+  let isRecording = $state(false);
+  let recorder: Recorder | null = null;
+
+  // 定数
+  const fftSizeOptions: FFTSize[] = [512, 1024, 2048, 4096, 8192];
+
+  // 録画ハンドラ
+  async function toggleRecording() {
+    if (isRecording) {
+      // 停止
+      if (recorder) {
+        const blob = await recorder.stop();
+        const timestamp = new Date()
+          .toISOString()
+          .replace(/[:.]/g, "-")
+          .slice(0, 19);
+        Recorder.download(blob, `visualizer-${timestamp}.webm`);
+        recorder = null;
+      }
+      isRecording = false;
+    } else {
+      // 開始
+      const canvas = document.querySelector("canvas");
+      if (!canvas) {
+        alert("Canvasが見つかりません (2D/3Dモードで実行してください)");
+        return;
+      }
+
+      const stream = getStream(); // 音声ストリーム
+
+      try {
+        recorder = new Recorder(canvas, stream);
+        recorder.start();
+        isRecording = true;
+      } catch (e) {
+        console.error("Recording failed:", e);
+        alert("録画の開始に失敗しました");
+      }
+    }
+  }
 
   // isAnalyzingはaudioStateから派生
   let isAnalyzing = $derived(audioState.isCapturing);

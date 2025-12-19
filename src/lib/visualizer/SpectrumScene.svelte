@@ -6,7 +6,10 @@
     import { EffectComposer } from "threlte-postprocessing";
     import { BloomEffect } from "threlte-postprocessing/effects";
     import * as THREE from "three";
+    import { getSettings } from "$lib/stores/settingsStore.svelte";
     import type { AnalysisResult } from "$lib/audio/AudioAnalyzer";
+
+    const settings = getSettings();
 
     interface Props {
         analysisResult: AnalysisResult | null;
@@ -111,13 +114,15 @@
 </T.PerspectiveCamera>
 
 <!-- ポストプロセス: ブルーム（音がないときは強度を下げる） -->
-<EffectComposer>
-    <BloomEffect
-        intensity={0.2 + averagePower * 3.0}
-        luminanceThreshold={0.5}
-        luminanceSmoothing={0.9}
-    />
-</EffectComposer>
+{#if settings.enableBloom}
+    <EffectComposer>
+        <BloomEffect
+            intensity={0.2 + averagePower * 3.0}
+            luminanceThreshold={0.5}
+            luminanceSmoothing={0.9}
+        />
+    </EffectComposer>
+{/if}
 
 <!-- ライティング -->
 <T.AmbientLight intensity={0.1} />
