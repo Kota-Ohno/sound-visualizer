@@ -92,9 +92,9 @@ function normalizePowers(powers: BandPowers): BandPowers {
   }
 
   // 平均との差分を比率（1.0中心）に変換
-  // 差分 +100 で 2.0倍、-100 で 0.0倍 となるようなスケーリング
-  // dBスケールで約30違うと倍率1.3くらいになる感覚
-  const scale = 100;
+  // 差分 +50 で 2.0倍、-50 で 0.0倍 となるようなスケーリング (感度を上げる: 100 -> 50)
+  // これにより、小さなバランスの違いも敏感に検知できるようになる
+  const scale = 50;
 
   return {
     subBass: 1.0 + (corrected.subBass - average) / scale,
@@ -132,7 +132,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   // --- 厳密な判定 (High Confidence) ---
 
   // ドンシャリ: V字型
-  if (low > 1.2 && high > 1.2 && mid < 0.95) {
+  if (low > 1.15 && high > 1.15 && mid < 0.9) {
     const confidence = Math.min(low - 1, high - 1, 1 - mid) / 0.3;
     results.push({
       tag: 'donshari',
@@ -142,7 +142,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   }
 
   // カマボコ: 山型
-  if (mid > 1.2 && low < 0.9 && high < 0.9) {
+  if (mid > 1.15 && low < 0.9 && high < 0.9) {
     const confidence = Math.min(mid - 1, 1 - low, 1 - high) / 0.3;
     results.push({
       tag: 'kamaboko',
@@ -152,7 +152,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   }
 
   // W字型 (3点強調)
-  if (norm.subBass > 1.2 && norm.mid > 1.1 && norm.treble > 1.2) {
+  if (norm.subBass > 1.15 && norm.mid > 1.1 && norm.treble > 1.15) {
     const confidence = Math.min(norm.subBass - 1, norm.mid - 1, norm.treble - 1) / 0.3;
     results.push({
       tag: 'wshape',
@@ -162,7 +162,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   }
 
   // ハイ上がり
-  if (high > 1.2 && low < 1.0 && mid < 1.1) {
+  if (high > 1.15 && low < 1.0 && mid < 1.05) {
     const confidence = (high - 1) / 0.3;
     results.push({
       tag: 'highrise',
@@ -172,7 +172,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   }
 
   // ロー上がり
-  if (low > 1.2 && high < 1.0 && mid < 1.1) {
+  if (low > 1.15 && high < 1.0 && mid < 1.05) {
     const confidence = (low - 1) / 0.3;
     results.push({
       tag: 'lowrise',
@@ -182,7 +182,7 @@ export function detectTag(powers: BandPowers): TagInfo {
   }
 
   // 中抜け (U字型)
-  if (mid < 0.8 && low > 0.9 && high > 0.9) {
+  if (mid < 0.85 && low > 0.9 && high > 0.9) {
     const confidence = (1 - mid) / 0.3;
     results.push({
       tag: 'midscoop',
@@ -191,11 +191,11 @@ export function detectTag(powers: BandPowers): TagInfo {
     });
   }
 
-  // フラット (許容範囲広め)
+  // フラット (許容範囲: maxDiff 0.6 = 30 units)
   const allNorm = [norm.subBass, norm.bass, norm.lowMid, norm.mid, norm.highMid, norm.treble];
   const maxDiff = Math.max(...allNorm) - Math.min(...allNorm);
-  if (maxDiff < 0.5) {
-    const confidence = 1 - (maxDiff / 0.6);
+  if (maxDiff < 0.6) {
+    const confidence = 1 - (maxDiff / 0.7);
     results.push({
       tag: 'flat',
       confidence: Math.min(1, Math.max(0, confidence)),
@@ -209,7 +209,7 @@ export function detectTag(powers: BandPowers): TagInfo {
     return results[0];
   }
 
-  // --- フォールバック判定 (Low Confidence) ---
+  // --- フォールバック判定 (Low Confidence: 閾値0.1 = 5 units diff) ---
   const lowScore = low - 1;
   const midScore = mid - 1;
   const highScore = high - 1;
@@ -226,21 +226,21 @@ export function detectTag(powers: BandPowers): TagInfo {
 
   // ロー上がり傾向
   if (lowScore > midScore && lowScore > highScore) {
-    if (lowScore > 0.15) {
+    if (lowScore > 0.1) {
       return { tag: 'lowrise', confidence: 0.6, description: '低音寄り' };
     }
   }
 
   // ハイ上がり傾向
   if (highScore > midScore && highScore > lowScore) {
-    if (highScore > 0.15) {
+    if (highScore > 0.1) {
       return { tag: 'highrise', confidence: 0.6, description: '高音寄り' };
     }
   }
 
   // カマボコ傾向
   if (midScore > lowScore && midScore > highScore) {
-    if (midScore > 0.15) {
+    if (midScore > 0.1) {
       return { tag: 'kamaboko', confidence: 0.6, description: '中音寄り' };
     }
   }
