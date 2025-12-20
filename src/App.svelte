@@ -317,34 +317,10 @@
             <BandLevels bandPowers={analysisResult?.bandPowers ?? null} />
           </CardContent>
         </Card>
-
-        <!-- レベルメーター -->
-        <Card>
-          <CardHeader>
-            <CardTitle>レベルメーター</CardTitle>
-          </CardHeader>
-          <CardContent class="flex justify-center h-auto py-6">
-            <div class="flex space-x-4">
-              <!-- 簡易的にL/Rに見立てて2本置くが、データはまだモノラル(mix) -->
-              <div>
-                <LevelMeter volume={volumeResult} width={30} height={220} />
-                <div class="text-xs text-center mt-1 text-muted-foreground">
-                  L
-                </div>
-              </div>
-              <div>
-                <LevelMeter volume={volumeResult} width={30} height={220} />
-                <div class="text-xs text-center mt-1 text-muted-foreground">
-                  R
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <!-- サイドパネル（1カラム分） -->
-      <div class="space-y-6">
+      <div class="space-y-6 lg:col-span-1">
         <!-- 音傾向タグ表示 -->
         <Card>
           <CardHeader>
@@ -357,7 +333,9 @@
             {#if isAnalyzing}
               <TagDisplay {tagInfo} />
             {:else}
-              <p class="text-sm text-muted-foreground">{i18n.tags.noSignal}</p>
+              <p class="text-sm text-muted-foreground">
+                {i18n.tags.noSignal}
+              </p>
             {/if}
           </CardContent>
         </Card>
@@ -403,6 +381,30 @@
             {#if audioState.error}
               <p class="text-xs text-destructive mt-2">{audioState.error}</p>
             {/if}
+          </CardContent>
+        </Card>
+
+        <!-- レベルメーター (一番下に配置) -->
+        <Card>
+          <CardHeader>
+            <CardTitle>Level</CardTitle>
+          </CardHeader>
+          <CardContent class="flex justify-center py-6">
+            <div class="flex gap-4">
+              <!-- 簡易的にL/Rに見立てて2本置くが、データはまだモノラル(mix) -->
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  L
+                </div>
+              </div>
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  R
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
