@@ -168,8 +168,26 @@
   }
 
   // クリーンアップ
-  onDestroy(() => {
+  onDestroy(async () => {
     handleStop();
+
+    // レコーダーのクリーンアップ
+    if (recorder) {
+      // 録画中の場合は停止を試みる
+      try {
+        await recorder.stop();
+      } catch (e) {
+        // 既に停止している場合などは無視
+        console.debug("Recorder stop error on destroy:", e);
+      }
+
+      // ストリームのトラックを停止
+      if (recorder.stream) {
+        recorder.stream.getTracks().forEach((track) => track.stop());
+      }
+      recorder = null;
+    }
+    isRecording = false;
   });
 
   function handleBeforeUnload(event: BeforeUnloadEvent) {

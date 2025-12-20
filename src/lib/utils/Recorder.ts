@@ -1,7 +1,7 @@
 export class Recorder {
     private mediaRecorder: MediaRecorder | null = null;
     private chunks: Blob[] = [];
-    private stream: MediaStream | null = null;
+    public stream: MediaStream | null = null;
 
     constructor(private canvas: HTMLCanvasElement, private audioStream: MediaStream | null = null) { }
 
