@@ -3,7 +3,7 @@
     import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
     import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
     import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-    import { Vector2 } from "three";
+    import * as THREE from "three";
     import { onDestroy, onMount } from "svelte";
 
     interface Props {
@@ -43,7 +43,7 @@
 
         // Bloomパス
         const bloomPass = new UnrealBloomPass(
-            new Vector2($size.width, $size.height),
+            new THREE.Vector2($size.width, $size.height),
             strength,
             radius,
             threshold,
@@ -68,6 +68,8 @@
 
     // レンダリングループ
     useTask((delta) => {
-        composer.render();
+        if (composer) {
+            composer.render();
+        }
     });
 </script>
