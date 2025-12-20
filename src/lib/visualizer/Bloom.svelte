@@ -32,6 +32,12 @@
         composer = new EffectComposer(renderer);
 
         // ベースのレンダリング
+        // カメラが存在することを確認
+        if (!camera.current || !(camera.current instanceof THREE.Camera)) {
+            console.warn("Bloom: Camera not ready, skipping initialization");
+            return;
+        }
+
         const renderPass = new RenderPass(scene, camera.current);
         composer.addPass(renderPass);
 
