@@ -1,5 +1,5 @@
 {
-  "appName": "Sound Visualizer",
+  "appName": "OtoVisu",
   "tagline": "PCオーディオ分析・可視化",
   "controls": {
     "start": "分析開始",

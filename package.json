@@ -1,5 +1,5 @@
 {
-  "name": "sound-visualizer",
+  "name": "otovisu",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -15,7 +15,7 @@
     "@tailwindcss/vite": "^4.0.0",
     "@types/bun": "latest",
     "@types/node": "^22.10.2",
-    "@types/three": "^0.181.0",
+    "@types/three": "^0.182.0",
     "svelte": "^5.14.1",
     "svelte-check": "^4.1.1",
     "tailwindcss": "^4.0.0",
@@ -29,7 +29,6 @@
     "lucide-svelte": "^0.556.0",
     "postprocessing": "^6.38.0",
     "tailwind-merge": "^2.6.0",
-    "three": "^0.181.2",
-    "threlte-postprocessing": "^0.0.10"
+    "three": "^0.182.0"
   }
 }

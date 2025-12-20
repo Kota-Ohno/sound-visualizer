@@ -3,10 +3,12 @@
     import { OrbitControls, Grid } from "@threlte/extras";
     // NOTE: threlte-postprocessing might not be TS friendly or might need simple wrapper if types are missing.
     // Assuming standard usage.
-    import { EffectComposer } from "threlte-postprocessing";
-    import { BloomEffect } from "threlte-postprocessing/effects";
     import * as THREE from "three";
+    import Bloom from "./Bloom.svelte";
+    import { getSettings } from "$lib/stores/settingsStore.svelte";
     import type { AnalysisResult } from "$lib/audio/AudioAnalyzer";
+
+    const settings = getSettings();
 
     interface Props {
         analysisResult: AnalysisResult | null;
@@ -110,34 +112,32 @@
     <OrbitControls autoRotate={true} autoRotateSpeed={0.5} enableDamping />
 </T.PerspectiveCamera>
 
-<!-- ポストプロセス: ブルーム（音がないときは強度を下げる） -->
-<EffectComposer>
-    <BloomEffect
-        intensity={0.2 + averagePower * 3.0}
-        luminanceThreshold={0.5}
-        luminanceSmoothing={0.9}
-    />
-</EffectComposer>
+<!-- ポストプロセス: ブルーム（きらめきのみを強調） -->
+{#if settings.enableBloom}
+    <Bloom strength={0.6 + averagePower * 1.8} radius={0.6} threshold={0.7} />
+{/if}
 
 <!-- ライティング -->
-<T.AmbientLight intensity={0.1} />
+<!-- AmbientLight: 円柱自体の明るさを底上げ (Bloomには影響しにくい) -->
+<T.AmbientLight intensity={2.0} />
 
 <T.PointLight
-    position={[0, 2, 0]}
-    intensity={averagePower * 30}
-    distance={80}
-    color="#00ffff"
+    position={[0, 10, 0]}
+    intensity={40 + averagePower * 60}
+    distance={150}
+    color="#ffffff"
 />
 
 <!-- InstancedMesh -->
 <T.InstancedMesh bind:ref={mesh} args={[undefined, undefined, TOTAL_COUNT]}>
-    <T.CylinderGeometry args={[0.2, 0.2, 1, 6]} />
+    <!-- 丸みのあるカプセル形状 -->
+    <T.CapsuleGeometry args={[0.15, 1, 4, 16]} />
     <T.MeshStandardMaterial
         toneMapped={false}
-        color={[10, 10, 10]}
-        emissive="#000000"
-        metalness={0.5}
-        roughness={0.2}
+        color={[4, 4, 4]}
+        emissive="#000"
+        metalness={0.8}
+        roughness={0.1}
     />
 </T.InstancedMesh>
 

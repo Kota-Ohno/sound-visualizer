@@ -20,6 +20,7 @@
   import {
     getSettings,
     setFFTSize,
+    setEnableBloom,
     type FFTSize,
   } from "$lib/stores/settingsStore.svelte";
   import {
@@ -28,7 +29,13 @@
     type VolumeResult,
   } from "$lib/audio/AudioAnalyzer";
   import { StableTagDetector, type TagInfo } from "$lib/audio/TagDetector";
+  import { Recorder } from "$lib/utils/Recorder";
   import i18n from "./i18n/ja.json";
+
+  // propsの受け取り
+  interface Props {
+    // なし
+  }
 
   // 表示モード（2D/3D切替）
   type VisualMode = "2d" | "3d" | "spectrogram";
@@ -37,6 +44,69 @@
   // 音声状態を取得
   const audioState = getAudioState();
   const settings = getSettings();
+
+  // 録画状態
+  let isRecording = $state(false);
+  let recorder: Recorder | null = null;
+
+  // 録画ハンドラ
+  async function toggleRecording() {
+    if (isRecording) {
+      // 停止処理
+      try {
+        if (recorder) {
+          const blob = await recorder.stop();
+          const timestamp = new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-")
+            .slice(0, 19);
+          Recorder.download(blob, `visualizer-${timestamp}.webm`);
+        }
+      } catch (e) {
+        console.error("Recording stop failed:", e);
+        alert("録画の保存に失敗しました");
+      } finally {
+        // 成功・失敗に関わらずクリーンアップ
+        recorder = null;
+        isRecording = false;
+      }
+    } else {
+      // 開始処理
+      const stream = getStream(); // 音声ストリーム
+      if (!stream) {
+        alert("音声ストリームが見つかりません。分析を開始してください。");
+        return;
+      }
+
+      // 表示モードに応じてキャンバスを取得
+      let canvas: HTMLCanvasElement | null = null;
+      if (visualMode === "3d") {
+        canvas = document.querySelector("#spectrum-3d-container canvas");
+      } else if (visualMode === "2d") {
+        canvas = document.querySelector('canvas[data-visualizer="2d"]');
+      } else if (visualMode === "spectrogram") {
+        canvas = document.querySelector(
+          'canvas[data-visualizer="spectrogram"]',
+        );
+      }
+
+      if (!canvas) {
+        alert("キャンバスが見つかりません。");
+        return;
+      }
+
+      try {
+        recorder = new Recorder(canvas, stream);
+        recorder.start();
+        isRecording = true;
+      } catch (e) {
+        console.error("Recording failed:", e);
+        alert("録画の開始に失敗しました: " + (e as Error).message);
+        recorder = null;
+        isRecording = false;
+      }
+    }
+  }
 
   // isAnalyzingはaudioStateから派生
   let isAnalyzing = $derived(audioState.isCapturing);
@@ -47,9 +117,10 @@
   let tagInfo = $state<TagInfo | null>(null);
 
   // アナライザーとタグ検出器
-  let analyzer: AudioAnalyzer | null = null; // タグ検出器 (履歴サイズを増やして安定化: 約2秒分)
-  const tagDetector = new StableTagDetector(120);
-  let animationId: number | null = null;
+  let analyzer: AudioAnalyzer | null = null;
+  // タグ検出器 (安定化のため履歴サイズを増加: 60fpsで約5秒分)
+  const tagDetector = new StableTagDetector(300);
+  let animationId = $state<number | null>(null);
 
   // FFTサイズの選択肢
   const fftSizeOptions: FFTSize[] = [512, 1024, 2048, 4096, 8192];
@@ -121,8 +192,26 @@
   }
 
   // クリーンアップ
-  onDestroy(() => {
+  onDestroy(async () => {
     handleStop();
+
+    // レコーダーのクリーンアップ
+    if (recorder) {
+      // 録画中の場合は停止を試みる
+      try {
+        await recorder.stop();
+      } catch (e) {
+        // 既に停止している場合などは無視
+        console.debug("Recorder stop error on destroy:", e);
+      }
+
+      // ストリームのトラックを停止
+      if (recorder.stream) {
+        recorder.stream.getTracks().forEach((track) => track.stop());
+      }
+      recorder = null;
+    }
+    isRecording = false;
   });
 
   function handleBeforeUnload(event: BeforeUnloadEvent) {
@@ -137,8 +226,32 @@
 
 <div class="min-h-screen flex flex-col bg-background">
   {#snippet headerActions()}
-    <div class="flex items-center gap-2">
-      <Controls {isAnalyzing} onStart={handleStart} onStop={handleStop} />
+    <div class="flex items-center gap-4">
+      <Controls
+        isAnalyzing={!!animationId}
+        onStart={handleStart}
+        onStop={handleStop}
+      />
+
+      <div class="h-6 w-px bg-border hidden md:block"></div>
+
+      <button
+        onclick={toggleRecording}
+        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-sm text-sm ${
+          isRecording
+            ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300"
+            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+        }`}
+        title="画面収録"
+      >
+        {#if isRecording}
+          <div class="w-2 h-2 rounded-full bg-white"></div>
+          REC
+        {:else}
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          REC
+        {/if}
+      </button>
     </div>
   {/snippet}
 
