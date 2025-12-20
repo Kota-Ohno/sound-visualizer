@@ -52,26 +52,48 @@
   // 録画ハンドラ
   async function toggleRecording() {
     if (isRecording) {
-      // 停止
-      if (recorder) {
-        const blob = await recorder.stop();
-        const timestamp = new Date()
-          .toISOString()
-          .replace(/[:.]/g, "-")
-          .slice(0, 19);
-        Recorder.download(blob, `visualizer-${timestamp}.webm`);
+      // 停止処理
+      try {
+        if (recorder) {
+          const blob = await recorder.stop();
+          const timestamp = new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-")
+            .slice(0, 19);
+          Recorder.download(blob, `visualizer-${timestamp}.webm`);
+        }
+      } catch (e) {
+        console.error("Recording stop failed:", e);
+        alert("録画の保存に失敗しました");
+      } finally {
+        // 成功・失敗に関わらずクリーンアップ
         recorder = null;
+        isRecording = false;
       }
-      isRecording = false;
     } else {
-      // 開始
-      const canvas = document.querySelector("canvas");
-      if (!canvas) {
-        alert("Canvasが見つかりません (2D/3Dモードで実行してください)");
+      // 開始処理
+      const stream = getStream(); // 音声ストリーム
+      if (!stream) {
+        alert("音声ストリームが見つかりません。分析を開始してください。");
         return;
       }
 
-      const stream = getStream(); // 音声ストリーム
+      // 表示モードに応じてキャンバスを取得
+      let canvas: HTMLCanvasElement | null = null;
+      if (visualMode === "3d") {
+        canvas = document.querySelector("#spectrum-3d-container canvas");
+      } else if (visualMode === "2d") {
+        canvas = document.querySelector('canvas[data-visualizer="2d"]');
+      } else if (visualMode === "spectrogram") {
+        canvas = document.querySelector(
+          'canvas[data-visualizer="spectrogram"]',
+        );
+      }
+
+      if (!canvas) {
+        alert("キャンバスが見つかりません。");
+        return;
+      }
 
       try {
         recorder = new Recorder(canvas, stream);
@@ -79,7 +101,9 @@
         isRecording = true;
       } catch (e) {
         console.error("Recording failed:", e);
-        alert("録画の開始に失敗しました");
+        alert("録画の開始に失敗しました: " + (e as Error).message);
+        recorder = null;
+        isRecording = false;
       }
     }
   }
