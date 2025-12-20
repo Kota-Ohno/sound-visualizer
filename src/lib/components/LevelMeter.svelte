@@ -49,44 +49,46 @@
     let isClipping = $derived(volume ? volume.peak > -0.5 : false);
 </script>
 
-<div
-    class={"relative bg-black/50 rounded overflow-hidden border border-border shadow-inner"}
-    style:width={`${width}px`}
-    style:height={`${height}px`}
->
-    {#each [-6, -12, -24, -36, -48] as tick}
-        {@const y = orientation === "vertical" ? dbToPercent(tick) : 0}
+<div class="flex flex-col items-center gap-1">
+    <div
+        class={"relative bg-black/50 rounded overflow-hidden border border-border shadow-inner"}
+        style:width={`${width}px`}
+        style:height={`${height}px`}
+    >
+        {#each [-6, -12, -24, -36, -48] as tick}
+            {@const y = orientation === "vertical" ? dbToPercent(tick) : 0}
+            <div
+                class={"absolute w-full h-[1px] bg-white/20 z-10"}
+                style:bottom={`${y}%`}
+            ></div>
+        {/each}
+
         <div
-            class={"absolute w-full h-[1px] bg-white/20 z-10"}
-            style:bottom={`${y}%`}
+            class={"absolute bottom-0 left-0 w-full transition-all duration-75 ease-out"}
+            style:height={`${rmsPercent}%`}
+            style:background={`linear-gradient(to top, #22c55e 0%, #22c55e 60%, #eab308 80%, #ef4444 100%)`}
         ></div>
-    {/each}
 
-    <div
-        class={"absolute bottom-0 left-0 w-full transition-all duration-75 ease-out"}
-        style:height={`${rmsPercent}%`}
-        style:background={`linear-gradient(to top, #22c55e 0%, #22c55e 60%, #eab308 80%, #ef4444 100%)`}
-    ></div>
-
-    <div
-        class={"absolute bottom-0 left-0 w-full bg-white/30 transition-all duration-75 ease-out"}
-        style:height={`${peakPercent}%`}
-    ></div>
-
-    <div
-        class={"absolute left-0 w-full h-[2px] bg-white shadow-[0_0_5px_rgba(255,255,255,0.8)] z-20 transition-all duration-300 ease-out"}
-        style:bottom={`${peakHoldPercent}%`}
-    ></div>
-
-    {#if isClipping}
         <div
-            class={"absolute top-0 left-0 w-full h-[4px] bg-red-500 shadow-[0_0_10px_#ef4444] z-30"}
+            class={"absolute bottom-0 left-0 w-full bg-white/30 transition-all duration-75 ease-out"}
+            style:height={`${peakPercent}%`}
         ></div>
-    {/if}
-</div>
 
-<div
-    class={"mt-1 text-xs font-mono text-muted-foreground text-center tabular-nums w-full"}
->
-    {volume?.peak.toFixed(1) ?? "-inf"}
+        <div
+            class={"absolute left-0 w-full h-[2px] bg-white shadow-[0_0_5px_rgba(255,255,255,0.8)] z-20 transition-all duration-300 ease-out"}
+            style:bottom={`${peakHoldPercent}%`}
+        ></div>
+
+        {#if isClipping}
+            <div
+                class={"absolute top-0 left-0 w-full h-[4px] bg-red-500 shadow-[0_0_10px_#ef4444] z-30"}
+            ></div>
+        {/if}
+    </div>
+
+    <div
+        class={"text-xs font-mono text-muted-foreground text-center tabular-nums w-12 shrink-0"}
+    >
+        {volume?.peak.toFixed(1) ?? "-inf"}
+    </div>
 </div>
