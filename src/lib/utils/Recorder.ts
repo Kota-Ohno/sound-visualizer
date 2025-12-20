@@ -25,12 +25,21 @@ export class Recorder {
 
         // MediaRecorderの初期化
         // 対応コーデックをチェック
-        const mimeType = this.getSupportedMimeType();
+        let mimeType: string | undefined = this.getSupportedMimeType();
+        if (!mimeType) {
+            console.warn("No specific MIME type supported, letting browser choose default.");
+            mimeType = undefined;
+        }
 
-        this.mediaRecorder = new MediaRecorder(this.stream, {
-            mimeType,
-            videoBitsPerSecond: 12000000 // 12Mbpsに向上 (高品質)
-        });
+        try {
+            this.mediaRecorder = new MediaRecorder(this.stream, {
+                mimeType,
+                videoBitsPerSecond: 12000000 // 12Mbpsに向上 (高品質)
+            });
+        } catch (error) {
+            console.error("MediaRecorder initialization failed:", error);
+            throw new Error(`MediaRecorder initialization failed: ${(error as Error).message}`);
+        }
 
         this.mediaRecorder.ondataavailable = (event) => {
             if (event.data && event.data.size > 0) {
