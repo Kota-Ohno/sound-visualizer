@@ -35,6 +35,8 @@
                     peakHold = Math.max(currentPeak, peakHold - 0.5);
                 }
             }
+        } else {
+            peakHold = MIN_DB;
         }
     });
 

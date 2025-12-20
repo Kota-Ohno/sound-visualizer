@@ -153,6 +153,7 @@
     analyzer = null;
     analysisResult = null;
     tagInfo = null;
+    volumeResult = null;
     stopCapture();
   }
 
