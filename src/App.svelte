@@ -49,9 +49,6 @@
   let isRecording = $state(false);
   let recorder: Recorder | null = null;
 
-  // 定数
-  const fftSizeOptions: FFTSize[] = [512, 1024, 2048, 4096, 8192];
-
   // 録画ハンドラ
   async function toggleRecording() {
     if (isRecording) {
@@ -96,9 +93,10 @@
   let tagInfo = $state<TagInfo | null>(null);
 
   // アナライザーとタグ検出器
-  let analyzer: AudioAnalyzer | null = null; // タグ検出器 (履歴サイズを増やして安定化: 約2秒分)
-  const tagDetector = new StableTagDetector(120);
-  let animationId: number | null = null;
+  let analyzer: AudioAnalyzer | null = null;
+  // タグ検出器 (安定化のため履歴サイズを増加: 60fpsで約5秒分)
+  const tagDetector = new StableTagDetector(300);
+  let animationId = $state<number | null>(null);
 
   // FFTサイズの選択肢
   const fftSizeOptions: FFTSize[] = [512, 1024, 2048, 4096, 8192];
@@ -186,8 +184,32 @@
 
 <div class="min-h-screen flex flex-col bg-background">
   {#snippet headerActions()}
-    <div class="flex items-center gap-2">
-      <Controls {isAnalyzing} onStart={handleStart} onStop={handleStop} />
+    <div class="flex items-center gap-4">
+      <Controls
+        isAnalyzing={!!animationId}
+        onStart={handleStart}
+        onStop={handleStop}
+      />
+
+      <div class="h-6 w-px bg-border hidden md:block"></div>
+
+      <button
+        onclick={toggleRecording}
+        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-sm text-sm ${
+          isRecording
+            ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300"
+            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+        }`}
+        title="画面収録"
+      >
+        {#if isRecording}
+          <div class="w-2 h-2 rounded-full bg-white"></div>
+          REC
+        {:else}
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          REC
+        {/if}
+      </button>
     </div>
   {/snippet}
 
