@@ -1,8 +1,25 @@
 import sharp from 'sharp';
 import path from 'path';
 
+import fs from 'fs';
+
 // Configuration
-const INPUT_PATH = '/Users/kota/.gemini/antigravity/brain/ba914993-d7f6-4565-aa34-22ff5bec2dc9/otovisu_neon_simplified_b_1766235000921.png';
+// Get input path from CLI args or Environment Variable
+const rawInputPath = process.argv[2] || process.env.INPUT_PATH;
+
+if (!rawInputPath) {
+    console.error('Error: No input path provided.');
+    console.error('Usage: node scripts/process-logo.js <path-to-image>');
+    process.exit(1);
+}
+
+const INPUT_PATH = path.resolve(process.cwd(), rawInputPath);
+
+if (!fs.existsSync(INPUT_PATH)) {
+    console.error(`Error: File not found at ${INPUT_PATH}`);
+    process.exit(1);
+}
+
 const OUTPUT_DIR = path.join(process.cwd(), 'public');
 const OUTPUT_MAIN = path.join(OUTPUT_DIR, 'logo.png');
 const OUTPUT_ICO = path.join(OUTPUT_DIR, 'favicon.png'); // Will serve as favicon for now

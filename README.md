@@ -59,6 +59,9 @@ bun run build
 
 # 型チェック
 bun run check
+
+# ロゴ画像の処理 (透過・リサイズ)
+bun scripts/process-logo.js <path-to-image>
 ```
 
 ## 📖 使い方
