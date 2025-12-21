@@ -1,49 +1,111 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
 
-    interface Props {
-        volume?: number; // 0.0 to 1.0 (approximately)
-    }
-
-    let { volume = 0 }: Props = $props();
+    export let volume = 0; // 0.0 to 1.0 (approximately)
+    export let bass = 0; // 0.0 - 1.0 (Low frequency energy)
+    export let treble = 0; // 0.0 - 1.0 (High frequency energy)
 
     let canvas: HTMLCanvasElement;
     let ctx: CanvasRenderingContext2D | null = null;
     let animationId: number;
 
     // Particle System
-    interface Particle {
-        x: number;
-        y: number;
-        size: number;
-        speedY: number;
-        speedX: number;
-        opacity: number;
-        life: number;
-        maxLife: number;
-    }
-
     let particles: Particle[] = [];
     const PARTICLE_COUNT = 40; // Reduced from 100
+
+    class Particle {
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        size: number;
+        baseSize: number;
+        color: string;
+        life: number;
+        maxLife: number;
+
+        constructor(w: number, h: number) {
+            this.x = Math.random() * w;
+            this.y = Math.random() * h;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+            this.baseSize = Math.random() * 3 + 1;
+            this.size = this.baseSize;
+            this.color = `hsl(${Math.random() * 60 + 180}, 100%, 70%)`; // Cyan to Blue
+            this.maxLife = Math.random() * 200 + 100;
+            this.life = Math.random() * this.maxLife;
+        }
+
+        update(w: number, h: number, energy: number, bassEnergy: number) {
+            // Bass Reaction: Pulse size and push away from center
+            let speedMultiplier = 1;
+            if (bassEnergy > 0.4) {
+                this.size = this.baseSize * (1 + bassEnergy * 2); // Pulse
+                speedMultiplier = 1 + bassEnergy * 3;
+
+                // Slight repulsion from center on strong bass
+                const dx = this.x - w / 2;
+                const dy = this.y - h / 2;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > 0) {
+                    this.vx += (dx / dist) * 0.05 * bassEnergy;
+                    this.vy += (dy / dist) * 0.05 * bassEnergy;
+                }
+            } else {
+                this.size = this.baseSize + this.baseSize * energy;
+            }
+
+            this.x += this.vx * speedMultiplier;
+            this.y += this.vy * speedMultiplier;
+
+            if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) {
+                // Reset to random position when off screen
+                this.x = Math.random() * w;
+                this.y = Math.random() * h;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+            }
+
+            this.life--;
+            if (this.life <= 0) {
+                this.life = this.maxLife;
+                this.x = Math.random() * w;
+                this.y = Math.random() * h;
+            }
+        }
+
+        draw(ctx: CanvasRenderingContext2D, trebleEnergy: number) {
+            const opacity = (this.life / this.maxLife) * 0.5;
+
+            // Treble Reaction: Sparkle (increase opacity and add glow)
+            const sparkle = trebleEnergy > 0.3 ? trebleEnergy * 0.8 : 0;
+
+            ctx.beginPath();
+            // Create soft glow (bokeh)
+            const gradient = ctx.createRadialGradient(
+                this.x,
+                this.y,
+                0,
+                this.x,
+                this.y,
+                this.size * 2,
+            );
+            gradient.addColorStop(0, this.color);
+            gradient.addColorStop(1, "transparent");
+
+            ctx.fillStyle = gradient;
+            ctx.globalAlpha = Math.min(1, opacity + sparkle);
+            ctx.arc(this.x, this.y, this.size * 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+        }
+    }
 
     function initParticles(width: number, height: number) {
         particles = [];
         for (let i = 0; i < PARTICLE_COUNT; i++) {
-            particles.push(createParticle(width, height, true));
+            particles.push(new Particle(width, height));
         }
-    }
-
-    function createParticle(w: number, h: number, randomY = false): Particle {
-        return {
-            x: Math.random() * w,
-            y: randomY ? Math.random() * h : h + 10,
-            size: Math.random() * 4 + 2, // Larger for bokeh (2-6px)
-            speedY: Math.random() * 0.4 + 0.1, // Slower float
-            speedX: (Math.random() - 0.5) * 0.3,
-            opacity: Math.random() * 0.4 + 0.1, // Lower base opacity
-            life: 0,
-            maxLife: Math.random() * 300 + 200, // Longer life
-        };
     }
 
     // Lightning System
@@ -57,29 +119,23 @@
     let lightnings: Lightning[] = [];
 
     function createLightning(w: number, h: number): Lightning {
-        const xStart = Math.random() * w;
-        const xEnd = xStart + (Math.random() - 0.5) * 400; // Zigzag range
-        const points = [];
-        let currX = xStart;
-        let currY = 0;
+        const startX = Math.random() * w;
+        const points = [{ x: startX, y: 0 }];
+        let currentX = startX;
+        let currentY = 0;
 
-        points.push({ x: currX, y: currY });
-
-        while (currY < h) {
-            currY += Math.random() * 50 + 20;
-            currX += (Math.random() - 0.5) * 50;
-            points.push({ x: currX, y: currY });
+        while (currentY < h) {
+            currentX += (Math.random() - 0.5) * 50;
+            currentY += Math.random() * 30 + 10;
+            points.push({ x: currentX, y: currentY });
         }
 
-        // Random neon color
         const colors = ["#00ffff", "#ff00ff", "#ffffff"];
-        const color = colors[Math.floor(Math.random() * colors.length)];
-
         return {
             points,
-            color,
-            life: 10, // Short life
-            maxLife: 10,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 20,
+            maxLife: 20,
         };
     }
 
@@ -119,41 +175,10 @@
         ctx.globalCompositeOperation = "lighter";
 
         // Draw Particles
-        for (let i = 0; i < particles.length; i++) {
-            let p = particles[i];
-
-            // Update
-            p.y -= p.speedY * (1 + energy * 2);
-            p.x += p.speedX + Math.sin(p.y * 0.005) * 0.3; // Gentle sway
-            p.life++;
-
-            if (p.life > p.maxLife || p.y < -50) {
-                particles[i] = createParticle(w, h);
-                p = particles[i];
-            }
-
-            // Draw Bokeh (Radial Gradient)
-            const radius = p.size * (1 + energy * 0.5);
-            const gradient = ctx.createRadialGradient(
-                p.x,
-                p.y,
-                0,
-                p.x,
-                p.y,
-                radius,
-            );
-
-            // Core is white, edges fade out
-            const alpha = p.opacity * (1 - p.life / p.maxLife);
-            gradient.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-            gradient.addColorStop(0.4, `rgba(255, 255, 255, ${alpha * 0.4})`);
-            gradient.addColorStop(1, `rgba(255, 255, 255, 0)`);
-
-            ctx.fillStyle = gradient;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-            ctx.fill();
-        }
+        particles.forEach((p) => {
+            p.update(w, h, energy, bass);
+            if (ctx) p.draw(ctx, treble);
+        });
 
         // Handle Lightning
         // Trigger condition: High energy + Random chance

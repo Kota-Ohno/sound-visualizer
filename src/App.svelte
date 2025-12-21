@@ -226,6 +226,23 @@
     isRecording = false;
   });
 
+  // Frequency data for Background
+  let bassEnergy = $derived.by(() => {
+    if (!analysisResult) return 0;
+    // Normalize 0-255 range to 0-1
+    return (
+      (analysisResult.bandPowers.subBass + analysisResult.bandPowers.bass) /
+      2 /
+      255
+    );
+  });
+
+  let trebleEnergy = $derived.by(() => {
+    if (!analysisResult) return 0;
+    const { highMid, treble } = analysisResult.bandPowers;
+    return (highMid + treble) / 2 / 255;
+  });
+
   function handleBeforeUnload(event: BeforeUnloadEvent) {
     if (isAnalyzing) {
       event.preventDefault();
@@ -236,7 +253,7 @@
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<Background volume={normalizedVolume} />
+<Background volume={normalizedVolume} bass={bassEnergy} treble={trebleEnergy} />
 
 <div class="min-h-screen flex flex-col bg-transparent">
   {#snippet headerActions()}
