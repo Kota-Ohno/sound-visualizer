@@ -4,10 +4,21 @@ PCで再生される音声をリアルタイムで分析・可視化するソフ
 
 ## ✨ 機能
 
-### 可視化
-- **スペクトラムアナライザー**: リアルタイムの周波数スペクトラム表示（バーグラフ形式）
-- **6帯域レベル表示**: サブベース、低音、低中音、中音、高中音、高音の各帯域パワー
-- **FFTサイズ選択**: 512, 1024, 2048, 4096, 8192から選択可能
+### 可視化モード
+- **2D Spectrum**: 標準的なバーグラフ表示
+- **3D Spectrum**: Three.jsを使用した立体的なスペクトラム表示
+- **Circular**: 放射状に広がるサイバーテイストな円形ビジュアライザー
+- **Spectrogram**: 時間経過と共に周波数を記録するウォーターフォール表示
+
+### 没入型背景エフェクト
+- **Audio Reactive**: 低音（Bass）と高音（Treble）に反応して背景パーティクルが躍動
+- **Dynamic Lightning**: 強力な低音ビートに合わせてネオンの稲妻が発生
+- **Glassmorphism UI**: 背景が透ける美しい磨りガラスデザイン
+
+### その他機能
+- **録画機能 (REC)**: ビジュアライザーの映像をワンクリックで録画・保存
+- **音傾向タグ検出**: ドンシャリ、カマボコなどを自動判定
+- **6帯域レベル表示**: サブベース〜高音までのパワーバランスを表示
 
 ### 音傾向タグ検出
 7種類の音の特性をリアルタイムで検出・表示：
@@ -29,7 +40,9 @@ PCで再生される音声をリアルタイムで分析・可視化するソフ
 - **Vite** - ビルドツール
 - **Tailwind CSS v4** - スタイリング
 - **shadcn-svelte** - UIコンポーネント
+- **Three.js (Threlte)** - 3Dグラフィックス
 - **Web Audio API** - FFT分析
+- **Canvas API** - 高速な2D描画
 - **getDisplayMedia API** - システム音声キャプチャ
 
 ## 🚀 開発環境セットアップ
@@ -46,14 +59,17 @@ bun run build
 
 # 型チェック
 bun run check
+
+# ロゴ画像の処理 (透過・リサイズ)
+bun scripts/process-logo.js <path-to-image>
 ```
 
 ## 📖 使い方
 
 1. 「分析開始」ボタンをクリック
 2. 共有ダイアログで「システム音声も共有」を有効にして画面を選択
-3. リアルタイムでスペクトラムと音傾向タグが表示されます
-4. 「停止」ボタンで分析を終了
+3. **可視化モード切替**: 2D / 3D / Circular / Spectrogram ボタンで表示を切り替え
+4. **REC**: 右上のRECボタンで現在のビジュアライザーを録画できます
 
 > ⚠️ **注意**: ブラウザの制限により、音声をキャプチャするには画面共有ダイアログで「システム音声を共有」を有効にする必要があります。
 
@@ -66,49 +82,32 @@ src/
 ├── i18n/
 │   └── ja.json          # 日本語文字列
 ├── lib/
-│   ├── audio/
+│   ├── audio/           # 音声分析ロジック
 │   │   ├── AudioCapture.ts   # システム音声キャプチャ
 │   │   ├── AudioAnalyzer.ts  # FFT分析エンジン
 │   │   └── TagDetector.ts    # 音傾向タグ検出
-│   ├── components/
+│   ├── components/      # UIコンポーネント (Header, Controls, etc.)
 │   │   ├── Header.svelte
 │   │   ├── Controls.svelte
 │   │   ├── TagDisplay.svelte
 │   │   ├── BandLevels.svelte
 │   │   └── ui/              # shadcn-svelteコンポーネント
-│   ├── stores/
+│   ├── stores/          # 状態管理 (Runes)
 │   │   ├── audioStore.svelte.ts    # 音声状態管理
 │   │   └── settingsStore.svelte.ts # 設定管理
-│   └── visualizer/
-│       └── Spectrum2D.svelte # 2Dスペクトラム表示
-└── styles/
+│   └── visualizer/      # ビジュアライザー
+│       ├── Spectrum2D.svelte # 2Dスペクトラム表示
+│       ├── Spectrum3D.svelte
+│       ├── SpectrumCircular.svelte  # NEW
+│       ├── Spectrogram.svelte
+│       └── colormap.ts
+└── styles/              # Global CSS & Tailwind
     └── global.css       # グローバルスタイル
 ```
 
-## 🗺️ ロードマップ
-
-### Phase 1 (現在) ✅
-- [x] 基本的なプロジェクトセットアップ
-- [x] システム音声キャプチャ
-- [x] FFT分析エンジン
-- [x] 2Dスペクトラム表示
-- [x] 音傾向タグ検出
-
-### Phase 2
-- [ ] Threlte (Three.js) による3Dスペクトラム表示
-- [ ] スペクトログラム表示
-- [ ] レベルメーター
-- [ ] スナップショット機能
-
-### Phase 3
-- [ ] キーボードショートカット
-- [ ] オシロスコープ表示
-- [ ] 録音・保存機能
-
-### Phase 4
-- [ ] Electron化
-- [ ] 多言語対応
-
 ## 📄 ライセンス
 
-MIT
+[MIT License](LICENSE)
+
+Copyright (c) 2025 Kota Ohno
+

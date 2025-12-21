@@ -16,7 +16,7 @@
 
   // カラーグラデーション設定
   const colors = {
-    background: "#0a0a0a",
+    background: "transparent",
     bar: "rgba(99, 102, 241, 0.8)", // primary color
     barGlow: "rgba(168, 85, 247, 0.6)", // accent color
     grid: "rgba(39, 39, 42, 0.5)",
@@ -30,8 +30,7 @@
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.scale(dpr, dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      // canvas.style.width/height set by CSS (w-full h-full)
     }
   });
 
@@ -52,8 +51,7 @@
 
   function drawEmpty() {
     if (!ctx) return;
-    ctx.fillStyle = colors.background;
-    ctx.fillRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
 
     // グリッド線
     ctx.strokeStyle = colors.grid;
@@ -76,8 +74,7 @@
     const barGap = 1;
 
     // 背景クリア
-    ctx.fillStyle = colors.background;
-    ctx.fillRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
 
     // グリッド線
     ctx.strokeStyle = colors.grid;
@@ -113,10 +110,12 @@
   }
 </script>
 
-<canvas
-  bind:this={canvas}
-  width={800}
-  height={400}
-  data-visualizer="2d"
-  class="w-full h-full block"
-></canvas>
+<div class="w-full h-[400px] relative">
+  <canvas
+    bind:this={canvas}
+    width={800}
+    height={400}
+    data-visualizer="2d"
+    class="w-full h-full block"
+  ></canvas>
+</div>

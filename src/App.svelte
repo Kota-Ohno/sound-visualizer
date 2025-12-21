@@ -7,8 +7,10 @@
   import BandLevels from "$lib/components/BandLevels.svelte";
   import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
+  import SpectrumCircular from "$lib/visualizer/SpectrumCircular.svelte";
   import Spectrogram from "$lib/visualizer/Spectrogram.svelte";
   import LevelMeter from "$lib/components/LevelMeter.svelte";
+  import Background from "$lib/components/visual/Background.svelte";
   import { Card, CardHeader, CardTitle, CardContent } from "$lib/components/ui";
   import {
     startCapture,
@@ -38,7 +40,7 @@
   }
 
   // 表示モード（2D/3D切替）
-  type VisualMode = "2d" | "3d" | "spectrogram";
+  type VisualMode = "2d" | "3d" | "circular" | "spectrogram";
   let visualMode = $state<VisualMode>("3d");
 
   // 音声状態を取得
@@ -84,6 +86,8 @@
         canvas = document.querySelector("#spectrum-3d-container canvas");
       } else if (visualMode === "2d") {
         canvas = document.querySelector('canvas[data-visualizer="2d"]');
+      } else if (visualMode === "circular") {
+        canvas = document.querySelector('canvas[data-visualizer="circular"]');
       } else if (visualMode === "spectrogram") {
         canvas = document.querySelector(
           'canvas[data-visualizer="spectrogram"]',
@@ -115,6 +119,16 @@
   let analysisResult = $state<AnalysisResult | null>(null);
   let volumeResult = $state<VolumeResult | null>(null); // 音量データ
   let tagInfo = $state<TagInfo | null>(null);
+
+  // Background needs normalized volume (0-1)
+  let normalizedVolume = $derived.by(() => {
+    if (!volumeResult) return 0;
+    // Map -60dB to 0dB -> 0.0 to 1.0
+    const MIN = -60;
+    const MAX = 0;
+    const val = Math.max(MIN, Math.min(MAX, volumeResult.rms));
+    return (val - MIN) / (MAX - MIN);
+  });
 
   // アナライザーとタグ検出器
   let analyzer: AudioAnalyzer | null = null;
@@ -153,6 +167,7 @@
     analyzer = null;
     analysisResult = null;
     tagInfo = null;
+    volumeResult = null;
     stopCapture();
   }
 
@@ -214,6 +229,23 @@
     isRecording = false;
   });
 
+  // Frequency data for Background
+  let bassEnergy = $derived.by(() => {
+    if (!analysisResult) return 0;
+    // Normalize 0-255 range to 0-1
+    return (
+      (analysisResult.bandPowers.subBass + analysisResult.bandPowers.bass) /
+      2 /
+      255
+    );
+  });
+
+  let trebleEnergy = $derived.by(() => {
+    if (!analysisResult) return 0;
+    const { highMid, treble } = analysisResult.bandPowers;
+    return (highMid + treble) / 2 / 255;
+  });
+
   function handleBeforeUnload(event: BeforeUnloadEvent) {
     if (isAnalyzing) {
       event.preventDefault();
@@ -224,7 +256,9 @@
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<div class="min-h-screen flex flex-col bg-background">
+<Background volume={normalizedVolume} bass={bassEnergy} treble={trebleEnergy} />
+
+<div class="min-h-screen flex flex-col bg-transparent">
   {#snippet headerActions()}
     <div class="flex items-center gap-4">
       <Controls
@@ -237,10 +271,10 @@
 
       <button
         onclick={toggleRecording}
-        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-sm text-sm ${
+        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-lg text-sm border border-white/10 glass-panel ${
           isRecording
-            ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300"
-            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            ? "bg-red-500/80 text-white animate-pulse ring-2 ring-red-300"
+            : "text-white hover:bg-white/10"
         }`}
         title="画面収録"
       >
@@ -265,21 +299,29 @@
         <Card>
           <CardHeader class="flex flex-row items-center justify-between">
             <CardTitle>スペクトラム</CardTitle>
-            <div class="flex items-center space-x-1 bg-muted/50 p-1 rounded-lg">
+            <div
+              class="flex items-center space-x-1 bg-black/20 p-1 rounded-lg border border-white/5"
+            >
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "2d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "2d" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "2d")}
               >
                 2D
               </button>
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "3d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "3d" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "3d")}
               >
                 3D
               </button>
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "spectrogram" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "circular" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
+                onclick={() => (visualMode = "circular")}
+              >
+                Circular
+              </button>
+              <button
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "spectrogram" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "spectrogram")}
               >
                 Spectrogram
@@ -292,6 +334,8 @@
                 <Spectrum2D {analysisResult} width={800} height={400} />
               {:else if visualMode === "3d"}
                 <Spectrum3D {analysisResult} />
+              {:else if visualMode === "circular"}
+                <SpectrumCircular {analysisResult} width={800} height={400} />
               {:else if visualMode === "spectrogram"}
                 <div class="w-full flex justify-center">
                   <Spectrogram {analysisResult} width={800} height={400} />
@@ -316,34 +360,10 @@
             <BandLevels bandPowers={analysisResult?.bandPowers ?? null} />
           </CardContent>
         </Card>
-
-        <!-- レベルメーター -->
-        <Card>
-          <CardHeader>
-            <CardTitle>レベルメーター</CardTitle>
-          </CardHeader>
-          <CardContent class="flex justify-center h-auto py-6">
-            <div class="flex space-x-4">
-              <!-- 簡易的にL/Rに見立てて2本置くが、データはまだモノラル(mix) -->
-              <div>
-                <LevelMeter volume={volumeResult} width={30} height={220} />
-                <div class="text-xs text-center mt-1 text-muted-foreground">
-                  L
-                </div>
-              </div>
-              <div>
-                <LevelMeter volume={volumeResult} width={30} height={220} />
-                <div class="text-xs text-center mt-1 text-muted-foreground">
-                  R
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <!-- サイドパネル（1カラム分） -->
-      <div class="space-y-6">
+      <div class="space-y-6 lg:col-span-1">
         <!-- 音傾向タグ表示 -->
         <Card>
           <CardHeader>
@@ -356,7 +376,9 @@
             {#if isAnalyzing}
               <TagDisplay {tagInfo} />
             {:else}
-              <p class="text-sm text-muted-foreground">{i18n.tags.noSignal}</p>
+              <p class="text-sm text-muted-foreground">
+                {i18n.tags.noSignal}
+              </p>
             {/if}
           </CardContent>
         </Card>
@@ -376,7 +398,7 @@
               </label>
               <select
                 id="fft-size-select"
-                class="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                class="w-full h-10 px-3 rounded-md border border-white/10 glass-panel text-sm text-foreground focus:ring-2 focus:ring-primary/50"
                 value={settings.fftSize}
                 onchange={handleFFTSizeChange}
               >
@@ -402,6 +424,30 @@
             {#if audioState.error}
               <p class="text-xs text-destructive mt-2">{audioState.error}</p>
             {/if}
+          </CardContent>
+        </Card>
+
+        <!-- レベルメーター (一番下に配置) -->
+        <Card>
+          <CardHeader>
+            <CardTitle>Level</CardTitle>
+          </CardHeader>
+          <CardContent class="flex justify-center py-6">
+            <div class="flex gap-4">
+              <!-- 簡易的にL/Rに見立てて2本置くが、データはまだモノラル(mix) -->
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  L
+                </div>
+              </div>
+              <div>
+                <LevelMeter volume={volumeResult} width={30} height={220} />
+                <div class="text-xs text-center mt-1 text-muted-foreground">
+                  R
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
