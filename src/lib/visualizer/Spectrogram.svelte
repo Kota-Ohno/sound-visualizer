@@ -77,8 +77,8 @@
             pixels[pixelIndex] = r;
             pixels[pixelIndex + 1] = g;
             pixels[pixelIndex + 2] = b;
-            // Alphaを値に応じて変える（0に近いほど透明）
-            // 最小値を少し持たせて（20）、完全に透明にはしない（履歴が見えるように）
+            // Alphaを値に応じて変える
+            // 値が5未満の場合は完全に透明(0)、それ以外は完全不透明(255)とする
             pixels[pixelIndex + 3] = value < 5 ? 0 : 255;
         }
 
