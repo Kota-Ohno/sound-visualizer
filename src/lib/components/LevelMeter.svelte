@@ -53,7 +53,7 @@
 
 <div class="flex flex-col items-center gap-1">
     <div
-        class={"relative bg-black/50 rounded overflow-hidden border border-border shadow-inner"}
+        class={"relative bg-black/10 rounded overflow-hidden border border-white/5 shadow-inner"}
         style:width={`${width}px`}
         style:height={`${height}px`}
     >

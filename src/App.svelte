@@ -225,7 +225,7 @@
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<div class="min-h-screen flex flex-col bg-background">
+<div class="min-h-screen flex flex-col bg-transparent">
   {#snippet headerActions()}
     <div class="flex items-center gap-4">
       <Controls
@@ -238,10 +238,10 @@
 
       <button
         onclick={toggleRecording}
-        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-sm text-sm ${
+        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-lg text-sm border border-white/10 backdrop-blur-md ${
           isRecording
-            ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300"
-            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            ? "bg-red-500/80 text-white animate-pulse ring-2 ring-red-300"
+            : "bg-transparent text-white hover:bg-white/10"
         }`}
         title="画面収録"
       >
@@ -266,21 +266,23 @@
         <Card>
           <CardHeader class="flex flex-row items-center justify-between">
             <CardTitle>スペクトラム</CardTitle>
-            <div class="flex items-center space-x-1 bg-muted/50 p-1 rounded-lg">
+            <div
+              class="flex items-center space-x-1 bg-black/20 p-1 rounded-lg border border-white/5"
+            >
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "2d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "2d" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "2d")}
               >
                 2D
               </button>
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "3d" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "3d" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "3d")}
               >
                 3D
               </button>
               <button
-                class={`px-3 py-1 text-xs rounded-md transition-colors ${visualMode === "spectrogram" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "spectrogram" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "spectrogram")}
               >
                 Spectrogram
@@ -355,7 +357,7 @@
               </label>
               <select
                 id="fft-size-select"
-                class="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                class="w-full h-10 px-3 rounded-md border border-white/10 bg-transparent text-sm backdrop-blur-md text-foreground focus:ring-2 focus:ring-primary/50"
                 value={settings.fftSize}
                 onchange={handleFFTSizeChange}
               >

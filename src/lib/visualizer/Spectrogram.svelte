@@ -29,8 +29,7 @@
         tempCtx = tempCanvas.getContext("2d", { willReadFrequently: true });
 
         if (ctx) {
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(0, 0, width, height);
+            ctx.clearRect(0, 0, width, height);
         }
 
         animate();
@@ -78,7 +77,9 @@
             pixels[pixelIndex] = r;
             pixels[pixelIndex + 1] = g;
             pixels[pixelIndex + 2] = b;
-            pixels[pixelIndex + 3] = 255; // Alpha
+            // Alphaを値に応じて変える（0に近いほど透明）
+            // 最小値を少し持たせて（20）、完全に透明にはしない（履歴が見えるように）
+            pixels[pixelIndex + 3] = value < 5 ? 0 : 255;
         }
 
         ctx.putImageData(rowImageData, 0, 0);
@@ -86,7 +87,7 @@
 </script>
 
 <div
-    class="w-full h-[400px] bg-black rounded-lg overflow-hidden border border-border relative"
+    class="w-full h-[400px] bg-transparent rounded-lg overflow-hidden border border-border relative"
 >
     <canvas
         bind:this={canvas}

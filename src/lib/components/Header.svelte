@@ -10,7 +10,7 @@
 </script>
 
 <header
-  class="flex items-center justify-between px-6 py-4 border-b border-border bg-card/50 backdrop-blur-sm"
+  class="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/20 backdrop-blur-2xl"
 >
   <div class="flex items-center gap-3">
     <img src="/logo.png" alt="OtoVisu Logo" class="w-10 h-10 object-contain" />
