@@ -67,33 +67,14 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: hsl(var(--background));
-    /* Cyber Aurora Background */
-    background-image:
-      radial-gradient(circle at 0% 0%, hsla(var(--primary) / 0.4) 0%, transparent 50%),
-      radial-gradient(circle at 100% 100%, hsla(var(--accent) / 0.4) 0%, transparent 50%);
-    background-attachment: fixed;
+    /* Cyber Aurora handled by Background.svelte */
+    bg-transparent background-attachment: fixed;
     color: hsl(var(--foreground));
     min-height: 100vh;
     position: relative;
     overflow-x: hidden;
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 50% 50%, hsla(var(--primary) / 0.5), transparent 50%),
-      radial-gradient(circle at 80% 20%, hsla(var(--accent) / 0.4), transparent 30%);
-    filter: blur(80px);
-    opacity: 1;
-    animation: aurora 20s ease-in-out infinite alternate;
-    pointer-events: none;
-  }
 
   @keyframes aurora {
     0% {

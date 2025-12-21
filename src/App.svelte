@@ -9,6 +9,7 @@
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
   import Spectrogram from "$lib/visualizer/Spectrogram.svelte";
   import LevelMeter from "$lib/components/LevelMeter.svelte";
+  import Background from "$lib/components/visual/Background.svelte";
   import { Card, CardHeader, CardTitle, CardContent } from "$lib/components/ui";
   import {
     startCapture,
@@ -115,6 +116,16 @@
   let analysisResult = $state<AnalysisResult | null>(null);
   let volumeResult = $state<VolumeResult | null>(null); // 音量データ
   let tagInfo = $state<TagInfo | null>(null);
+
+  // Background needs normalized volume (0-1)
+  let normalizedVolume = $derived.by(() => {
+    if (!volumeResult) return 0;
+    // Map -60dB to 0dB -> 0.0 to 1.0
+    const MIN = -60;
+    const MAX = 0;
+    const val = Math.max(MIN, Math.min(MAX, volumeResult.rms));
+    return (val - MIN) / (MAX - MIN);
+  });
 
   // アナライザーとタグ検出器
   let analyzer: AudioAnalyzer | null = null;
@@ -224,6 +235,8 @@
 </script>
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
+
+<Background volume={normalizedVolume} />
 
 <div class="min-h-screen flex flex-col bg-transparent">
   {#snippet headerActions()}
