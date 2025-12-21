@@ -142,6 +142,7 @@
         bind:this={canvas}
         width={containerWidth}
         height={containerHeight}
+        data-visualizer="circular"
         class="w-full h-full"
     ></canvas>
 </div>

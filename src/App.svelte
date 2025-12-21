@@ -86,6 +86,8 @@
         canvas = document.querySelector("#spectrum-3d-container canvas");
       } else if (visualMode === "2d") {
         canvas = document.querySelector('canvas[data-visualizer="2d"]');
+      } else if (visualMode === "circular") {
+        canvas = document.querySelector('canvas[data-visualizer="circular"]');
       } else if (visualMode === "spectrogram") {
         canvas = document.querySelector(
           'canvas[data-visualizer="spectrogram"]',
