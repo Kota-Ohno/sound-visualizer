@@ -7,6 +7,7 @@
   import BandLevels from "$lib/components/BandLevels.svelte";
   import Spectrum2D from "$lib/visualizer/Spectrum2D.svelte";
   import Spectrum3D from "$lib/visualizer/Spectrum3D.svelte";
+  import SpectrumCircular from "$lib/visualizer/SpectrumCircular.svelte";
   import Spectrogram from "$lib/visualizer/Spectrogram.svelte";
   import LevelMeter from "$lib/components/LevelMeter.svelte";
   import Background from "$lib/components/visual/Background.svelte";
@@ -39,7 +40,7 @@
   }
 
   // 表示モード（2D/3D切替）
-  type VisualMode = "2d" | "3d" | "spectrogram";
+  type VisualMode = "2d" | "3d" | "circular" | "spectrogram";
   let visualMode = $state<VisualMode>("3d");
 
   // 音声状態を取得
@@ -312,6 +313,12 @@
                 3D
               </button>
               <button
+                class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "circular" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
+                onclick={() => (visualMode = "circular")}
+              >
+                Circular
+              </button>
+              <button
                 class={`px-3 py-1 text-xs rounded-md transition-all ${visualMode === "spectrogram" ? "bg-primary/50 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-white/5"}`}
                 onclick={() => (visualMode = "spectrogram")}
               >
@@ -325,6 +332,8 @@
                 <Spectrum2D {analysisResult} width={800} height={400} />
               {:else if visualMode === "3d"}
                 <Spectrum3D {analysisResult} />
+              {:else if visualMode === "circular"}
+                <SpectrumCircular {analysisResult} width={800} height={400} />
               {:else if visualMode === "spectrogram"}
                 <div class="w-full flex justify-center">
                   <Spectrogram {analysisResult} width={800} height={400} />
