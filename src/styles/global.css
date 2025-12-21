@@ -68,13 +68,13 @@
     -moz-osx-font-smoothing: grayscale;
     background-color: hsl(var(--background));
     /* Cyber Aurora handled by Background.svelte */
-    bg-transparent background-attachment: fixed;
+    background-color: transparent;
+    background-attachment: fixed;
     color: hsl(var(--foreground));
     min-height: 100vh;
     position: relative;
     overflow-x: hidden;
   }
-
 
   @keyframes aurora {
     0% {
@@ -88,5 +88,13 @@
 
   #app {
     min-height: 100vh;
+  }
+
+  /* Advanced Glassmorphism Utility */
+  .glass-panel {
+    @apply bg-black/10 border border-white/10 shadow-xl;
+    backdrop-filter: saturate(120%) blur(12px);
+    -webkit-backdrop-filter: saturate(120%) blur(12px);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
   }
 }

@@ -217,7 +217,7 @@
         background-color: #050505;
         overflow: hidden;
         /* Global aurora opacity is now constant, not volume-dependent */
-        --volume-opacity: 0.5;
+        --volume-opacity: 0.4;
     }
 
     /* Aurora Layers */
@@ -229,15 +229,16 @@
         height: 200%;
         filter: blur(80px); /* Slightly less blur for definition */
         mix-blend-mode: screen;
-        opacity: var(--volume-opacity, 0.7);
+        opacity: var(--volume-opacity, 0.5);
         transition: opacity 0.1s ease-out;
     }
 
     .layer-1 {
         background: radial-gradient(
             ellipse at 50% 50%,
-            hsla(var(--primary) / 0.8),
-            /* Higher opacity */ transparent 60%
+            hsla(var(--primary) / 0.7),
+            /* Slightly reduced opacity */ transparent 50%
+                /* Sharper drop-off */
         );
         animation: drift 25s infinite alternate ease-in-out;
     }
@@ -245,8 +246,8 @@
     .layer-2 {
         background: radial-gradient(
             ellipse at 70% 30%,
-            hsla(var(--accent) / 0.7),
-            transparent 50%
+            hsla(var(--accent) / 0.6),
+            /* Reduced opacity */ transparent 45%
         );
         animation: drift-reverse 30s infinite alternate-reverse ease-in-out;
     }
@@ -254,8 +255,8 @@
     .layer-3 {
         background: radial-gradient(
             ellipse at 30% 70%,
-            hsla(280, 100%, 60%, 0.6),
-            /* Brighter purple */ transparent 50%
+            hsla(220, 100%, 40%, 0.6),
+            /* Changed to Deep Blue for contrast */ transparent 45%
         );
         animation: float 40s infinite linear;
     }
@@ -263,8 +264,8 @@
     .layer-4 {
         background: radial-gradient(
             ellipse at 80% 80%,
-            hsla(200, 100%, 50%, 0.5),
-            /* Cyan tint */ transparent 40%
+            hsla(190, 100%, 50%, 0.5),
+            /* Slightly more Cyan */ transparent 40%
         );
         animation: float 35s infinite reverse linear;
     }

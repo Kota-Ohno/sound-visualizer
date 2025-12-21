@@ -251,10 +251,10 @@
 
       <button
         onclick={toggleRecording}
-        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-lg text-sm border border-white/10 backdrop-blur-md ${
+        class={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all shadow-lg text-sm border border-white/10 glass-panel ${
           isRecording
             ? "bg-red-500/80 text-white animate-pulse ring-2 ring-red-300"
-            : "bg-transparent text-white hover:bg-white/10"
+            : "text-white hover:bg-white/10"
         }`}
         title="画面収録"
       >
@@ -370,7 +370,7 @@
               </label>
               <select
                 id="fft-size-select"
-                class="w-full h-10 px-3 rounded-md border border-white/10 bg-transparent text-sm backdrop-blur-md text-foreground focus:ring-2 focus:ring-primary/50"
+                class="w-full h-10 px-3 rounded-md border border-white/10 glass-panel text-sm text-foreground focus:ring-2 focus:ring-primary/50"
                 value={settings.fftSize}
                 onchange={handleFFTSizeChange}
               >

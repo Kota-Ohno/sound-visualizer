@@ -12,10 +12,7 @@
 </script>
 
 <div
-  class={cn(
-    "rounded-xl border border-white/10 bg-black/20 backdrop-blur-2xl text-card-foreground shadow-xl",
-    className,
-  )}
+  class={cn("glass-panel rounded-xl text-card-foreground", className)}
   {...restProps}
 >
   {#if children}
